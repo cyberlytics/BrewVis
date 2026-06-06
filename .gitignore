@@ -1,0 +1,30 @@
+# Node / React
+node_modules/
+dist/
+.npm/
+*.js.map
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Environment / Secrets
+.env
+.env.local
+.env.*.local
+
+# AWS
+.aws/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+
+# OS
+.DS_Store
+Thumbs.db

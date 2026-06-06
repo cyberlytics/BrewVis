@@ -1,0 +1,24 @@
+# Common + Web (gitattributes.io)
+* text=auto eol=lf
+
+*.html text diff=html
+*.css  text diff=css
+*.js   text
+*.jsx  text
+*.ts   text
+*.tsx  text
+*.json text
+*.md   text diff=markdown
+*.py   text diff=python
+*.txt  text
+*.yml  text
+*.yaml text
+*.scl  text
+
+*.png  binary
+*.jpg  binary
+*.jpeg binary
+*.gif  binary
+*.ico  binary
+*.pdf  binary
+*.zip  binary
