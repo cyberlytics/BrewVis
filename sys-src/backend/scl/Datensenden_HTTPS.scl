@@ -1,0 +1,353 @@
+﻿FUNCTION_BLOCK "Datensenden_HTTPS"
+{ S7_Optimized_Access := 'TRUE' }
+VERSION : 0.1
+   VAR_INPUT 
+      Enable : Bool;
+   END_VAR
+
+   VAR_OUTPUT 
+      Busy : Bool;
+      Error : Bool;
+   END_VAR
+
+   VAR 
+      inst_Timer {InstructionName := 'TON_TIME'; LibVersion := '1.0'; S7_SetPoint := 'False'} : TON_TIME;
+      stat_SendReq { S7_SetPoint := 'True'} : Bool;
+      stat_Schritt : Int;
+      stat_SendReq_1 : Bool;
+      stat_URL : String[254];
+      inst_THTTP { S7_SetPoint := 'False'} : "LHTTP_Get";
+      stat_ResponseData { S7_SetPoint := 'True'} : Array[0..255] of Char;
+      stat_TLS { S7_SetPoint := 'False'} : "LHTTP_typeTLS";
+      stat_Fehlercode { S7_SetPoint := 'True'} : Word;
+   END_VAR
+
+
+BEGIN
+	// =========================================================================
+	// 1. ABLAUF-STEUERUNG (TIMER & TRIGGER)
+	// =========================================================================
+	
+	#inst_Timer(IN := #Enable AND (#stat_Schritt = 0),
+	            PT := T#30s);
+	
+	IF #inst_Timer.Q THEN
+	    #stat_Schritt := 10;
+	END_IF;
+	
+	IF NOT #Enable THEN
+	    #stat_Schritt := 0;
+	    #stat_SendReq := FALSE;
+	END_IF;
+	
+	// =========================================================================
+	// 2. SCHRITTKETTE (DATEN-AUFBEREITUNG & SENDEN)
+	// =========================================================================
+	
+	CASE #stat_Schritt OF
+	    0: // Ruhezustand
+	        #stat_SendReq := FALSE;
+	        
+	        // ---------------------------------------------------------------------
+	        // BLOCK 1: BrauereiAktiv & Braukessel (Schritte 10-11)
+	        // ---------------------------------------------------------------------
+	    10:
+	        #stat_URL := 'token=datenlogging2026';
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&B_Aktiv=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".BrauereiAktiv, IN0 := '0', IN1 := '1'));
+	        
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&BK_Ein=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Braukessel.Einschalten, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&BK_Auto=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Braukessel.AutoModus, IN0 := '0', IN1 := '1'));
+	        
+	        // Reine Konvertierung ohne fehlerhaftes Abschneiden des Vorzeichens!
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&BK_Soll=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := INT_TO_STRING("Var".Braukessel.AutoSollTemp));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&BK_Hand=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := INT_TO_STRING("Var".Braukessel.HandEingabe));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&BK_Ist=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := REAL_TO_STRING("Var".Braukessel.IstTemperatur));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&BK_A_H=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := UINT_TO_STRING(WORD_TO_UINT("Var".Braukessel.AusgangHeizung)));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&BK_A_V=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := INT_TO_STRING("Var".Braukessel.AusgangVisualisierung));
+	        
+	        // === DER URL-SANITIZER (Macht '+' im String URL-sicher zu '%2B') ===
+	        WHILE FIND(IN1 := #stat_URL, IN2 := '+') > 0 DO
+	            #stat_URL := REPLACE(IN1 := #stat_URL, IN2 := '%2B', L := 1, P := FIND(IN1 := #stat_URL, IN2 := '+'));
+	        END_WHILE;
+	        
+	        #stat_SendReq := TRUE;
+	        #stat_Schritt := 11;
+	        
+	    11:
+	        IF #inst_THTTP.done THEN
+	            #stat_SendReq := FALSE;
+	            #stat_Schritt := 20;
+	        ELSIF #inst_THTTP.error THEN
+	            #stat_SendReq := FALSE;
+	            #stat_Schritt := 0;
+	        END_IF;
+	        
+	        // ---------------------------------------------------------------------
+	        // BLOCK 2: Pumpen & Globale Temperaturen (Schritte 20-21)
+	        // ---------------------------------------------------------------------
+	    20:
+	        #stat_URL := 'token=datenlogging2026';
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&P1_Run=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Pumpe1.Run, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&P1_Val=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := INT_TO_STRING("Var".Pumpe1.Val));
+	        
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&CWP_Run=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".ColdWaterPump.Run, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&CWP_Val=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := INT_TO_STRING("Var".ColdWaterPump.Val));
+	        
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T_Boiler=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := REAL_TO_STRING("Var".Temperature.Boiler));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T_HeatEx=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := REAL_TO_STRING("Var".Temperature."Heat Exchanger"));
+	        
+	        // URL-Sanitizer
+	        WHILE FIND(IN1 := #stat_URL, IN2 := '+') > 0 DO
+	            #stat_URL := REPLACE(IN1 := #stat_URL, IN2 := '%2B', L := 1, P := FIND(IN1 := #stat_URL, IN2 := '+'));
+	        END_WHILE;
+	        
+	        #stat_SendReq := TRUE;
+	        #stat_Schritt := 21;
+	        
+	    21:
+	        IF #inst_THTTP.done THEN
+	            #stat_SendReq := FALSE;
+	            #stat_Schritt := 30;
+	        ELSIF #inst_THTTP.error THEN
+	            #stat_SendReq := FALSE;
+	            #stat_Schritt := 0;
+	        END_IF;
+	        
+	        // ---------------------------------------------------------------------
+	        // BLOCK 3: BioReactors 1-6 & Valves 1-6 (Schritte 30-31)
+	        // ---------------------------------------------------------------------
+	    30:
+	        #stat_URL := 'token=datenlogging2026';
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&BR1=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := REAL_TO_STRING("Var".Temperature.BioReactor1));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&BR2=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := REAL_TO_STRING("Var".Temperature.BioReactor2));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&BR3=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := REAL_TO_STRING("Var".Temperature.BioReactor3));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&BR4=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := REAL_TO_STRING("Var".Temperature.BioReactor4));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&BR5=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := REAL_TO_STRING("Var".Temperature.BioReactor5));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&BR6=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := REAL_TO_STRING("Var".Temperature.BioReactor6));
+	        
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&V1=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Run.Valve1, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&V2=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Run.Valve2, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&V3=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Run.Valve3, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&V4=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Run.Valve4, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&V5=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Run.Valve5, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&V6=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Run.Valve6, IN0 := '0', IN1 := '1'));
+	        
+	        // URL-Sanitizer
+	        WHILE FIND(IN1 := #stat_URL, IN2 := '+') > 0 DO
+	            #stat_URL := REPLACE(IN1 := #stat_URL, IN2 := '%2B', L := 1, P := FIND(IN1 := #stat_URL, IN2 := '+'));
+	        END_WHILE;
+	        
+	        #stat_SendReq := TRUE;
+	        #stat_Schritt := 31;
+	        
+	    31:
+	        IF #inst_THTTP.done THEN
+	            #stat_SendReq := FALSE;
+	            #stat_Schritt := 40;
+	        ELSIF #inst_THTTP.error THEN
+	            #stat_SendReq := FALSE;
+	            #stat_Schritt := 0;
+	        END_IF;
+	        
+	        // ---------------------------------------------------------------------
+	        // BLOCK 4: Tank 1 & Tank 2 (Schritte 40-41)
+	        // ---------------------------------------------------------------------
+	    40:
+	        #stat_URL := 'token=datenlogging2026';
+	        
+	        // Tank 1
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T1_Ein=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank1.Einschalten, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T1_AV=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank1.AusgangVentilAuf, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T1_AM=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank1.AutoModus, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T1_IstT=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := REAL_TO_STRING("Var".Tank1.IstTemp));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T1_SollT=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := INT_TO_STRING("Var".Tank1.AutoSollTemp));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T1_HV=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank1.HandVentilAuf, IN0 := '0', IN1 := '1'));
+	        
+	        // Tank 2
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T2_Ein=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank2.Einschalten, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T2_AV=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank2.AusgangVentilAuf, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T2_AM=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank2.AutoModus, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T2_IstT=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := REAL_TO_STRING("Var".Tank2.IstTemp));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T2_SollT=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := INT_TO_STRING("Var".Tank2.AutoSollTemp));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T2_HV=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank2.HandVentilAuf, IN0 := '0', IN1 := '1'));
+	        
+	        // URL-Sanitizer
+	        WHILE FIND(IN1 := #stat_URL, IN2 := '+') > 0 DO
+	            #stat_URL := REPLACE(IN1 := #stat_URL, IN2 := '%2B', L := 1, P := FIND(IN1 := #stat_URL, IN2 := '+'));
+	        END_WHILE;
+	        
+	        #stat_SendReq := TRUE;
+	        #stat_Schritt := 41;
+	        
+	    41:
+	        IF #inst_THTTP.done THEN
+	            #stat_SendReq := FALSE;
+	            #stat_Schritt := 50;
+	        ELSIF #inst_THTTP.error THEN
+	            #stat_SendReq := FALSE;
+	            #stat_Schritt := 0;
+	        END_IF;
+	        
+	        // ---------------------------------------------------------------------
+	        // BLOCK 5: Tank 3 & Tank 4 (Schritte 50-51)
+	        // ---------------------------------------------------------------------
+	    50:
+	        #stat_URL := 'token=datenlogging2026';
+	        
+	        // Tank 3
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T3_Ein=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank3.Einschalten, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T3_AV=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank3.AusgangVentilAuf, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T3_AM=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank3.AutoModus, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T3_IstT=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := REAL_TO_STRING("Var".Tank3.IstTemp));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T3_SollT=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := INT_TO_STRING("Var".Tank3.AutoSollTemp));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T3_HV=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank3.HandVentilAuf, IN0 := '0', IN1 := '1'));
+	        
+	        // Tank 4
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T4_Ein=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank4.Einschalten, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T4_AV=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank4.AusgangVentilAuf, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T4_AM=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank4.AutoModus, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T4_IstT=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := REAL_TO_STRING("Var".Tank4.IstTemp));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T4_SollT=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := INT_TO_STRING("Var".Tank4.AutoSollTemp));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T4_HV=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank4.HandVentilAuf, IN0 := '0', IN1 := '1'));
+	        
+	        // URL-Sanitizer
+	        WHILE FIND(IN1 := #stat_URL, IN2 := '+') > 0 DO
+	            #stat_URL := REPLACE(IN1 := #stat_URL, IN2 := '%2B', L := 1, P := FIND(IN1 := #stat_URL, IN2 := '+'));
+	        END_WHILE;
+	        
+	        #stat_SendReq := TRUE;
+	        #stat_Schritt := 51;
+	        
+	    51:
+	        IF #inst_THTTP.done THEN
+	            #stat_SendReq := FALSE;
+	            #stat_Schritt := 60;
+	        ELSIF #inst_THTTP.error THEN
+	            #stat_SendReq := FALSE;
+	            #stat_Schritt := 0;
+	        END_IF;
+	        
+	        // ---------------------------------------------------------------------
+	        // BLOCK 6: Tank 5 & Tank 6 (Schritte 60-61)
+	        // ---------------------------------------------------------------------
+	    60:
+	        #stat_URL := 'token=datenlogging2026';
+	        
+	        // Tank 5
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T5_Ein=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank5.Einschalten, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T5_AV=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank5.AusgangVentilAuf, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T5_AM=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank5.AutoModus, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T5_IstT=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := REAL_TO_STRING("Var".Tank5.IstTemp));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T5_SollT=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := INT_TO_STRING("Var".Tank5.AutoSollTemp));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T5_HV=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank5.HandVentilAuf, IN0 := '0', IN1 := '1'));
+	        
+	        // Tank 6
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T6_Ein=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank6.Einschalten, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T6_AV=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank6.AusgangVentilAuf, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T6_AM=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank6.AutoModus, IN0 := '0', IN1 := '1'));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T6_IstT=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := REAL_TO_STRING("Var".Tank6.IstTemp));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T6_SollT=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := INT_TO_STRING("Var".Tank6.AutoSollTemp));
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := '&T6_HV=');
+	        #stat_URL := CONCAT(IN1 := #stat_URL, IN2 := SEL(G := "Var".Tank6.HandVentilAuf, IN0 := '0', IN1 := '1'));
+	        
+	        // URL-Sanitizer
+	        WHILE FIND(IN1 := #stat_URL, IN2 := '+') > 0 DO
+	            #stat_URL := REPLACE(IN1 := #stat_URL, IN2 := '%2B', L := 1, P := FIND(IN1 := #stat_URL, IN2 := '+'));
+	        END_WHILE;
+	        
+	        #stat_SendReq := TRUE;
+	        #stat_Schritt := 61;
+	        
+	    61:
+	        IF #inst_THTTP.done THEN
+	            #stat_SendReq := FALSE;
+	            #stat_Schritt := 0; // FERTIG! Zyklus beendet, zurück zum Warten
+	        ELSIF #inst_THTTP.error THEN
+	            #stat_SendReq := FALSE;
+	            #stat_Schritt := 0;
+	        END_IF;
+	        
+	END_CASE;
+	
+	// =========================================================================
+	// 3. HARDWARE-AUFRUF (LHTTP_GET)
+	// =========================================================================
+	
+	#inst_THTTP(execute := #stat_SendReq,
+	            hwID := 64,
+	            connID := 1,
+	            url := 'http://193.31.26.222/bier/daten_upload.php',
+	            queryParams := #stat_URL,
+	            tls := #stat_TLS,
+	            keepConnection := FALSE,
+	            timeOut := T#15s,
+	            responseData := #stat_ResponseData);
+	
+	IF #inst_THTTP.error THEN
+	    #stat_Fehlercode := #inst_THTTP.status;
+	ELSIF #inst_THTTP.done THEN
+	    #stat_Fehlercode := 16#FFFF;
+	END_IF;
+END_FUNCTION_BLOCK
+
