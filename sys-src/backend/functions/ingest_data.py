@@ -10,7 +10,21 @@ table = dynamodb.Table(table_name) if table_name else None
 VALID_TOKEN = "datenlogging2026"
 
 def lambda_handler(event, context):
-    query_params = event.get('queryStringParameters') or {}
+    print("Full event received:", json.dumps(event))
+    
+    # Vorrangig nach queryStringParameters suchen (Proxy-Integration)
+    # Sonst alternative multiValueQueryStringParameters verwenden
+    query_params = event.get('queryStringParameters') or event.get('multiValueQueryStringParameters')
+    
+    # Wenn keine Parameter gefunden wurden
+    if not query_params:
+        return {
+            'statusCode': 400,
+            'body': json.dumps({
+                'message': 'No query parameters received.',
+                'received_event_structure': list(event.keys())
+            })
+        }
 
     token = query_params.get('token')
     if token != VALID_TOKEN:
@@ -37,6 +51,7 @@ def lambda_handler(event, context):
         'body': json.dumps({
             'items_written': items_written,
             'errors': errors,
-            'timestamp': now_iso
+            'timestamp': now_iso,
+            'params_received': query_params
         })
     }
