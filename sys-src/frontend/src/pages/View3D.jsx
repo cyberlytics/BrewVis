@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react"
+import { useEffect, useRef, useState } from "react"
 import * as THREE from "three"
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js"
 import { useBrewData } from "./useBrewData"
@@ -13,7 +13,9 @@ const C = {
   teal:      "#0d9488",
   tealLight: "#f0fdfa",
   tealBorder:"#99f6e4",
+  amber:     "#d97706",
   red:       "#dc2626",
+  redLight:  "#fef2f2",
   mono:      "'DM Mono', monospace",
   sans:      "'DM Sans', sans-serif",
 }
@@ -49,8 +51,7 @@ function classifyStatus(ist, soll) {
   return d >= 5 ? "crit" : d >= 2 ? "warn" : "ok"
 }
 
-//baut einen tank und gibt refs auf animierbare materialien zurück
-function buildTank(scene, x) {
+function buildTank(scene, x, interactables) {
   const group = new THREE.Group()
   const R = 3.4
 
@@ -105,7 +106,6 @@ function buildTank(scene, x) {
   dome.castShadow = true
   group.add(dome)
 
-  //glow-ring für alarmstatus
   const glowMat = new THREE.MeshBasicMaterial({
     color: STATUS_COLORS.idle, transparent: true, opacity: 0.0,
     side: THREE.BackSide, depthWrite: false,
@@ -119,11 +119,12 @@ function buildTank(scene, x) {
 
   group.position.set(x, 0, 0)
   scene.add(group)
+  interactables.push(group)
 
   return { group, liquidMat, glowMat }
 }
 
-function buildKettle(scene) {
+function buildKettle(scene, interactables) {
   const group = new THREE.Group()
   const copperMat = new THREE.MeshStandardMaterial({
     color: 0xb87333, roughness: 0.28, metalness: 0.82,
@@ -161,17 +162,113 @@ function buildKettle(scene) {
   }
 
   group.position.set(-2, 0, 0)
+  group.userData.interactiveId = "brewkettle"
   scene.add(group)
+  interactables.push(group)
+
   return { group, heatRingMat }
+}
+
+//simples info-panel wenn tank angeklickt
+function InfoPanel({ device, onClose }) {
+  if (!device) return null
+
+  const diff  = device.istTemp != null && device.sollTemp != null
+    ? device.istTemp - device.sollTemp
+    : null
+  const alarm = diff != null && Math.abs(diff) > 2
+  const color = alarm ? C.red : C.teal
+
+  return (
+    <>
+      <div onClick={onClose} style={{
+        position: "fixed", inset: 0, zIndex: 50,
+      }} />
+      <div style={{
+        position: "fixed",
+        right: 0, top: 0, bottom: 0,
+        width: 300,
+        background: C.surface,
+        borderLeft: `1px solid ${C.border}`,
+        zIndex: 51,
+        padding: "20px",
+        boxShadow: "-4px 0 20px rgba(0,0,0,0.08)",
+      }}>
+        <div style={{ display: "flex", justifyContent: "space-between", alignItems: "flex-start", marginBottom: 20 }}>
+          <div>
+            <div style={{ fontSize: 10, color: C.textFaint, fontFamily: C.mono, textTransform: "uppercase", letterSpacing: "0.08em" }}>
+              {device.short}
+            </div>
+            <div style={{ fontSize: 16, fontWeight: 600, color: C.text }}>
+              {device.label}
+            </div>
+          </div>
+          <button onClick={onClose} style={{
+            border: "none", background: "transparent",
+            cursor: "pointer", fontSize: 16, color: C.textFaint, padding: 4,
+          }}>✕</button>
+        </div>
+
+        <div style={{ display: "flex", alignItems: "baseline", gap: 4, marginBottom: 4 }}>
+          <span style={{ fontSize: 38, fontWeight: 700, color, fontFamily: C.mono, lineHeight: 1 }}>
+            {device.istTemp != null ? device.istTemp.toFixed(1) : "—"}
+          </span>
+          <span style={{ fontSize: 16, color: C.textFaint }}>°C</span>
+        </div>
+
+        <div style={{ fontSize: 12, color: C.textFaint, fontFamily: C.mono, marginBottom: 20 }}>
+          Soll {device.sollTemp != null ? device.sollTemp.toFixed(1) : "—"}°C
+          {diff != null && (
+            <span style={{ marginLeft: 6, color }}>
+              {diff > 0 ? "+" : ""}{diff.toFixed(1)}°
+            </span>
+          )}
+        </div>
+
+        <div style={{ display: "flex", gap: 4, flexWrap: "wrap", marginBottom: 24 }}>
+          {[
+            { label: "Auto", on: device.autoModus },
+            { label: "Ein",  on: device.einschalten },
+            { label: "Hand", on: device.handVentil },
+          ].map(p => (
+            <span key={p.label} style={{
+              display: "inline-flex", alignItems: "center", gap: 4,
+              padding: "2px 8px", borderRadius: 999, fontSize: 11,
+              fontFamily: C.mono, border: "1px solid",
+              borderColor: p.on ? C.tealBorder : C.border,
+              background:  p.on ? C.tealLight  : C.bg,
+              color:       p.on ? C.teal        : C.textFaint,
+            }}>
+              <span style={{ width: 5, height: 5, borderRadius: "50%", background: p.on ? C.teal : "#d1d5db" }} />
+              {p.label}
+            </span>
+          ))}
+        </div>
+
+        {/*TODO: verlauf kommt hier noch rein wenn fetchHistory fertig ist*/}
+        <div style={{
+          background: C.bg, borderRadius: 8, border: `1px solid ${C.border}`,
+          padding: "12px", fontSize: 11, fontFamily: C.mono, color: C.textFaint,
+          textAlign: "center",
+        }}>
+          Temperaturverlauf kommt noch
+        </div>
+      </div>
+    </>
+  )
 }
 
 export default function View3D({ onSwitchDashboard, idToken }) {
   const canvasRef    = useRef(null)
   const containerRef = useRef(null)
-  //refs auf die 3d-objekte damit updateValues drauf zugreifen kann
-  const tankMeshes = useRef(new Map())
-  const kettleRef  = useRef(null)
-  const sceneRefs  = useRef(null)
+  const tankMeshes   = useRef(new Map())
+  const kettleRef    = useRef(null)
+  const interactables = useRef([])
+  const raycaster    = useRef(new THREE.Raycaster())
+  const pointer      = useRef(new THREE.Vector2())
+  const cameraRef    = useRef(null)
+
+  const [selectedDevice, setSelectedDevice] = useState(null)
 
   const { tanks, bk, lastSeen, loading } = useBrewData(idToken)
 
@@ -195,6 +292,7 @@ export default function View3D({ onSwitchDashboard, idToken }) {
     const camera = new THREE.PerspectiveCamera(42, aspect, 0.1, 800)
     camera.position.set(110, 90, 130)
     camera.lookAt(50, 18, 0)
+    cameraRef.current = camera
 
     scene.add(new THREE.HemisphereLight(0xfff6e8, 0xd8ccb4, 0.95))
     scene.add(new THREE.AmbientLight(0xffffff, 0.35))
@@ -214,17 +312,14 @@ export default function View3D({ onSwitchDashboard, idToken }) {
     ground.rotation.x = -Math.PI / 2
     ground.receiveShadow = true
     scene.add(ground)
+    scene.add(Object.assign(new THREE.GridHelper(400, 40, 0xc8d4e0, 0xd8e4ee), { position: { x:0, y:0.02, z:0 } }))
 
-    const grid = new THREE.GridHelper(400, 40, 0xc8d4e0, 0xd8e4ee)
-    grid.position.y = 0.02
-    scene.add(grid)
-
-    //alle 6 tanks aus der config bauen
     for (const spec of TANK_POSITIONS) {
-      const entry = buildTank(scene, spec.x)
+      const entry = buildTank(scene, spec.x, interactables.current)
+      entry.group.userData.interactiveId = `tank-${spec.id}`
       tankMeshes.current.set(spec.id, entry)
     }
-    kettleRef.current = buildKettle(scene)
+    kettleRef.current = buildKettle(scene, interactables.current)
 
     const controls = new OrbitControls(camera, renderer.domElement)
     controls.enableDamping = true
@@ -234,7 +329,26 @@ export default function View3D({ onSwitchDashboard, idToken }) {
     controls.maxPolarAngle = Math.PI / 2.05
     controls.target.set(50, 18, 0)
 
-    sceneRefs.current = { renderer, scene, camera, controls }
+    //raycasting für klick - aus three.js doku übernommen
+    renderer.domElement.addEventListener("click", e => {
+      const rect = renderer.domElement.getBoundingClientRect()
+      pointer.current.x =  ((e.clientX - rect.left) / rect.width)  * 2 - 1
+      pointer.current.y = -((e.clientY - rect.top)  / rect.height) * 2 + 1
+
+      raycaster.current.setFromCamera(pointer.current, camera)
+      const hits = raycaster.current.intersectObjects(interactables.current, true)
+
+      for (const h of hits) {
+        let o = h.object
+        while (o && !o.userData?.interactiveId) o = o.parent
+        if (o?.userData?.interactiveId) {
+          const clickedId = o.userData.interactiveId
+          setSelectedDevice(clickedId)
+          return
+        }
+      }
+      setSelectedDevice(null)
+    })
 
     let raf
     function loop() {
@@ -259,20 +373,16 @@ export default function View3D({ onSwitchDashboard, idToken }) {
     }
   }, [])
 
-  //live-daten in szene schreiben wenn neue daten ankommen
   useEffect(() => {
     if (!tanks || !bk) return
 
     tanks.forEach(t => {
       const entry = tankMeshes.current.get(t.id)
       if (!entry) return
-
       const stat = t.einschalten ? classifyStatus(t.istTemp, t.sollTemp) : "idle"
       const col  = STATUS_COLORS[stat] ?? STATUS_COLORS.idle
-
       entry.glowMat.color.setHex(col)
       entry.glowMat.opacity = stat === "crit" ? 0.3 : stat === "warn" ? 0.15 : stat === "ok" ? 0.07 : 0.0
-
       if (t.istTemp != null) {
         entry.liquidMat.color.setHex(tempToHex(t.istTemp))
         entry.liquidMat.emissive.setHex(tempToHex(t.istTemp))
@@ -294,7 +404,21 @@ export default function View3D({ onSwitchDashboard, idToken }) {
     }
   }, [tanks, bk])
 
+  //device-objekt für infopanel zusammenbauen
+  function getDeviceData(id) {
+    if (!id) return null
+    if (id === "brewkettle") {
+      if (!bk) return null
+      return { ...bk, label: "Braukessel", short: "BK" }
+    }
+    const n = parseInt(id.replace("tank-", ""))
+    const t = tanks?.find(x => x.id === n)
+    if (!t) return null
+    return { ...t, label: `Kühltank ${n}`, short: `T${n}` }
+  }
+
   const isLive = lastSeen && (Date.now() - new Date(lastSeen)) < 45000
+  const device = getDeviceData(selectedDevice)
 
   return (
     <div style={{ minHeight: "100vh", background: C.bg, fontFamily: C.sans }}>
@@ -316,10 +440,9 @@ export default function View3D({ onSwitchDashboard, idToken }) {
           <div style={{ width: 1, height: 16, background: C.border }} />
           <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
             <span style={{
-              width: 7, height: 7, borderRadius: "50%",
+              width: 7, height: 7, borderRadius: "50%", display: "inline-block",
               background: loading ? C.textFaint : isLive ? C.teal : C.red,
               boxShadow: isLive ? "0 0 0 2px rgba(13,148,136,0.2)" : "none",
-              display: "inline-block",
             }} />
             <span style={{ fontSize: 12, fontFamily: C.mono, color: loading ? C.textFaint : isLive ? C.teal : C.red }}>
               {loading ? "Verbinde..." : isLive ? "Live" : "offline"}
@@ -361,7 +484,21 @@ export default function View3D({ onSwitchDashboard, idToken }) {
             <style>{`@keyframes spin { to { transform:rotate(360deg) } }`}</style>
           </div>
         )}
+
+        {!loading && !device && (
+          <div style={{
+            position: "absolute", bottom: 16, left: "50%", transform: "translateX(-50%)",
+            fontFamily: C.mono, fontSize: 11, color: C.textFaint,
+            pointerEvents: "none",
+            background: "rgba(255,255,255,0.75)", backdropFilter: "blur(6px)",
+            padding: "4px 12px", borderRadius: 999, border: `1px solid ${C.border}`,
+          }}>
+            Klick auf Tank oder Kessel für Details
+          </div>
+        )}
       </div>
+
+      <InfoPanel device={device} onClose={() => setSelectedDevice(null)} />
     </div>
   )
 }
