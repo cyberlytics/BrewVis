@@ -1,22 +1,46 @@
-# BrewVis
+# BrewVis – BCN-2026SS-TeamWeiss
 
-**BCN-2026SS-TeamWeiss-BrewVis**
+IoT-Monitoring-Dashboard für Brauereidaten auf AWS.
 
-A web-based cloud application for 3D visualization and monitoring of brewery data.
+## Team
 
-**Team:** Julia Penelope Horst, Sören Mathwig, Tobias Mödl, Lea Pankratz  
-**Module:** Big Data, Cloud, NoSQL – SoSe 2026  
-**Supervisor:** Prof. Christoph Neumann (cyberlytics)
+| Name | GitHub |
+|---|---|
+| Tobias Mödl | @tmoedl |
+| Lea Pankratz | – |
+| Julia Penelope Horst | – |
+| Sören Mathwig | – |
 
-## Architecture
+## Architektur
 
-React/Vite frontend → AWS Amplify  
-Python Lambda backend → AWS API Gateway → DynamoDB  
-Auth: AWS Cognito
+Serverlose AWS-Infrastruktur: React-Frontend (Amplify), Python-Lambda-Funktionen
+(API Gateway), Amazon DynamoDB, Amazon Cognito, Amazon SES.
 
-## Structure
+Live: https://www.brewvis.de
 
-- `sys-src/frontend/` – React web application
-- `sys-src/backend/` – Python Lambda functions
-- `sys-src/plc/` – Siemens PLC code (SCL)
-- `sys-doc/` – Documentation and reports
+## Starten (Frontend lokal)
+
+```bash
+cd sys-src/frontend
+npm install
+npm run dev
+# → http://localhost:5173
+```
+
+## Tests ausführen
+
+```bash
+# Backend
+cd sys-src/backend
+pip install -r requirements.txt --break-system-packages
+pytest --cov=functions tests/
+
+# Frontend
+cd sys-src/frontend
+npm run test:coverage
+```
+
+## Dokumentation
+
+- Fachkonzept: `sys-doc/konzeptpapier/`
+- Technischer Report (Architektur): `sys-doc/techrep/`
