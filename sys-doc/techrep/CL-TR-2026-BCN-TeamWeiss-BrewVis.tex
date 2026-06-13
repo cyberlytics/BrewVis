@@ -1,0 +1,209 @@
+\PassOptionsToPackage{type=CC,modifier=by,version=4.0}{doclicense}
+\documentclass[conference,a4paper,flushend]{cs-techrep}
+\pdfoutput=1
+
+\addbibresource{embedded.bib}
+\addbibresource{webdev_commons.bib}
+\addbibresource{cpn_all_all.bib}
+
+% ///////////////////////////////////////////////
+% Projektdaten
+
+\cstechrepAuthorListTex{Tobias Mödl, Lea Pankratz, Julia Penelope Horst, Sören Mathwig,\\
+Christoph P.\ Neumann\,\orcidlink{0000-0002-5936-631X}}
+\cstechrepAuthorListBib{Tobias Mödl and Lea Pankratz and Julia Penelope Horst and Sören Mathwig and Christoph P. Neumann}
+
+\cstechrepTitleTex{BrewVis: A Serverless IoT Dashboard for Brewery Monitoring on AWS}
+\cstechrepTitleBib{{\cstechrepTitleTex}}
+
+\cstechrepDepartment{CyberLytics\-/Lab at the Department of Electrical Engineering, Media, and Computer Science}
+\cstechrepInstitution{Ostbayerische Technische Hochschule Amberg\-/Weiden}
+\cstechrepAddress{Amberg, Germany}
+\cstechrepType{Technical Report}
+\cstechrepYear{2026}
+\cstechrepMonth{6}
+\cstechrepNumber{CL-TR-2026-BCN-TeamWeiss-BrewVis}
+\cstechrepLang{ngerman}
+
+% ///////////////////////////////////////////////
+\filecontentsForceExpansion|[]
+\begin{filecontents*}[overwrite]{selfref.bib}
+    @TECHREPORT{selfref,
+        author = {|cstechrepAuthorListBib},
+        title  = {\cstechrepTitleBib},
+        institution = {\cstechrepInstitution, \cstechrepDepartment},
+        type   = {\cstechrepType},
+        number = {\cstechrepNumber},
+        year   = {|cstechrepYear},
+        month  = {|cstechrepMonth},
+        langid  = {|cstechrepLang},
+    }
+\end{filecontents*}
+
+% ///////////////////////////////////////////////
+\begin{filecontents}[overwrite]{embedded.bib}
+@online{aws_lambda,
+    author = {{Amazon Web Services}},
+    title  = {{AWS Lambda – Serverless Compute}},
+    url    = {https://aws.amazon.com/lambda/},
+    year   = {2024}
+}
+@online{aws_dynamodb,
+    author = {{Amazon Web Services}},
+    title  = {{Amazon DynamoDB}},
+    url    = {https://aws.amazon.com/dynamodb/},
+    year   = {2024}
+}
+@online{aws_amplify,
+    author = {{Amazon Web Services}},
+    title  = {{AWS Amplify}},
+    url    = {https://aws.amazon.com/amplify/},
+    year   = {2024}
+}
+@online{aws_cognito,
+    author = {{Amazon Web Services}},
+    title  = {{Amazon Cognito – User Identity and App Data Synchronization}},
+    url    = {https://aws.amazon.com/cognito/},
+    year   = {2024}
+}
+@online{aws_ses,
+    author = {{Amazon Web Services}},
+    title  = {{Amazon Simple Email Service}},
+    url    = {https://aws.amazon.com/ses/},
+    year   = {2024}
+}
+@online{react_docs,
+    author = {{Meta Platforms, Inc.}},
+    title  = {{React – The library for web and native user interfaces}},
+    url    = {https://react.dev/},
+    year   = {2024}
+}
+@online{vite_docs,
+    author = {{Evan You}},
+    title  = {{Vite – Next Generation Frontend Tooling}},
+    url    = {https://vitejs.dev/},
+    year   = {2024}
+}
+@online{threejs_docs,
+    author = {{Mr.doob}},
+    title  = {{Three.js – JavaScript 3D Library}},
+    url    = {https://threejs.org/},
+    year   = {2024}
+}
+\end{filecontents}
+
+\usepackage{fontawesome}
+\usepackage{relsize}
+
+% ///////////////////////////////////////////////
+\begin{acronym}
+    \acro{iot}[IoT]{Internet of Things}
+    \acro{sps}[SPS]{Speicherprogrammierbare Steuerung}
+    \acro{api}[API]{Application Programming Interface}
+    \acro{aws}[AWS]{Amazon Web Services}
+    \acro{gui}[GUI]{Graphical User Interface}
+    \acro{spa}[SPA]{Single-Page Application}
+    \acro{cors}[CORS]{Cross-Origin Resource Sharing}
+    \acro{jwt}[JWT]{JSON Web Token}
+    \acro{rest}[REST]{Representational State Transfer}
+    \acro{dns}[DNS]{Domain Name System}
+    \acro{iam}[IAM]{Identity and Access Management}
+    \acro{ses}[SES]{Simple Email Service}
+\end{acronym}
+
+\hyphenation{Brew-Vis Dy-na-mo-DB Cog-ni-to Am-pli-fy API-Gate-way}
+
+% ///////////////////////////////////////////////
+
+\begin{document}
+\selectlanguage{\cstechrepLang}
+
+\maketitle
+
+% ///////////////////////////////////////////////
+\begin{abstract}
+% TODO: Abstract – wird am Ende ausgefüllt wenn alle Sections fertig sind.
+% Zusammenfassung: Projektziel, eingesetzte Technologien, Ergebnisse.
+\end{abstract}
+
+\begin{IEEEkeywords}
+IoT; AWS; React; Brauerei; Serverless; DynamoDB; Cognito; Three.js
+\end{IEEEkeywords}
+
+% ///////////////////////////////////////////////
+\section{Einleitung und Zielsetzung}
+% TODO
+
+% ///////////////////////////////////////////////
+\section{Verwandte Arbeiten}
+% TODO (optional)
+
+% ///////////////////////////////////////////////
+\section{Architekturziele}
+% TODO
+
+% ///////////////////////////////////////////////
+\section{Architektur von BrewVis}
+
+\subsection{Technology Stack und Gesamtsystem}
+% TODO
+
+\subsection{Pr{\"a}sentationsschicht – Frontend}
+% TODO
+
+\subsubsection{Login}
+% TODO – Lea
+
+\subsubsection{Dashboard}
+% TODO – Julia
+
+\subsubsection{3D-Ansicht}
+% TODO – Tobias
+
+\subsection{Anwendungsschicht – Backend}
+
+\subsubsection{Dateneingabe-API (ingest\_data)}
+% TODO – Sören
+
+\subsubsection{Datenabruf-API (get\_data)}
+% TODO – Sören
+
+\subsubsection{E-Mail-API (send\_email)}
+% TODO – Sören
+
+\subsection{Datenhaltungsschicht – Persistenz}
+% TODO – Tobias
+
+\subsection{Infrastruktur und Deployment}
+
+\subsubsection{AWS Grundkonfiguration und IAM}
+% TODO – Tobias
+
+\subsubsection{AWS Amplify}
+% TODO – Lea
+
+\subsubsection{Amazon Cognito}
+% TODO – Lea
+
+\subsubsection{DNS-Konfiguration (brewvis.de)}
+% TODO – Tobias
+
+\subsubsection{CORS-Konfiguration}
+% TODO – Lea
+
+\subsubsection{SPS-Anbindung und Datensendung}
+% TODO – Tobias / Sören
+
+% ///////////////////////////////////////////////
+\section{Diskussion und Lessons Learned}
+% TODO
+
+% ///////////////////////////////////////////////
+\section{Fazit und Ausblick}
+% TODO
+
+% ///////////////////////////////////////////////
+\printbibliography
+
+\end{document}
+
