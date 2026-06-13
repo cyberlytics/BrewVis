@@ -1,0 +1,309 @@
+\PassOptionsToPackage{type=CC,modifier=by,version=4.0}{doclicense}
+\documentclass[conference,a4paper,flushend]{cs-techrep}
+\pdfoutput=1
+
+% Einbinden der englischen Bibliografie direkt in der Präambel
+% (überschreibt eine eventuell bereits vorhandene brewvis.bib)
+\begin{filecontents*}[overwrite]{brewvis.bib}
+	@online{mind_sphere,
+		author = {{Siemens AG}},
+		title = {Insights Hub -- Industrial IoT as a Service},
+		url = {https://www.siemens.com/global/de/produkte/software/mindsphere.html},
+		year = {2026}
+	}
+	@online{nodered,
+		author = {{OpenJS Foundation}},
+		title = {Node-RED: Low-code programming for event-driven applications},
+		url = {https://nodered.org/},
+		year = {2026}
+	}
+	@online{grafana,
+		author = {{Grafana Labs}},
+		title = {Grafana: The open observability platform},
+		url = {https://grafana.com/},
+		year = {2026}
+	}
+	@online{aws_dynamodb,
+		author = {{Amazon Web Services}},
+		title = {Amazon DynamoDB -- Fast, flexible NoSQL database},
+		url = {https://aws.amazon.com/dynamodb/},
+		year = {2026}
+	}
+	@online{aws_apigateway,
+		author = {{Amazon Web Services}},
+		title = {Amazon API Gateway},
+		url = {https://aws.amazon.com/api-gateway/},
+		year = {2026}
+	}
+	@online{aws_lambda,
+		author = {{Amazon Web Services}},
+		title = {AWS Lambda -- Serverless Computing},
+		url = {https://aws.amazon.com/lambda/},
+		year = {2026}
+	}
+	@online{reactjs,
+		author = {{Meta Platforms, Inc.}},
+		title = {React -- A JavaScript library for building user interfaces},
+		url = {https://reactjs.org/},
+		year = {2026}
+	}
+	@online{threejs,
+		author = {{Mr.doob et al.}},
+		title = {Three.js -- JavaScript 3D Library},
+		url = {https://threejs.org/},
+		year = {2026}
+	}
+	@online{brewmation,
+        author = {{Brewmation, Inc.}},
+        title = {Cellar Controls},
+        url = {https://www.brewmation.com/brewing/cellar-controls},
+        year = {2026}
+	}
+
+	@online{brewers_dashboard,
+			author = {{Brewer's Dashboard}},
+			title = {How It Works},
+			url = {https://www.brewersdashboard.com/how-it-works},
+			year = {2026}
+	}
+
+	@online{acrolon,
+			author = {{Acrolon Technologies, Inc.}},
+			title = {For Breweries},
+			url = {https://www.acrolon.com/For-Breweries},
+			year = {2026}
+	}
+
+\end{filecontents*}
+
+\addbibresource{brewvis.bib}
+
+
+% AUTOREN & TITEL
+
+\cstechrepAuthorListTex{Julia Penelope Horst, Sören Mathwig, Tobias Mödl, Lea Pankratz}
+\cstechrepAuthorListBib{Julia Penelope Horst and Sören Mathwig and Tobias Mödl and Lea Pankratz}
+
+\cstechrepTitleTex{BrewVis: A web-based cloud application for 3D visualization and monitoring of brewery data}
+\cstechrepTitleBib{{\cstechrepTitleTex}}
+
+\cstechrepDepartment{Fakultät Elektrotechnik, Medien und Informatik}
+\cstechrepInstitution{Ostbayerische Technische Hochschule Amberg\-/Weiden}
+\cstechrepAddress{Amberg, Deutschland}
+\cstechrepType{Technical Concept}
+\cstechrepYear{2026}
+\cstechrepMonth{5}
+\cstechrepNumber{SoSe2026}
+\cstechrepLang{english}
+
+
+\filecontentsForceExpansion|[]
+\begin{filecontents*}[overwrite]{selfref.bib}
+	@TECHREPORT{selfref,
+		author = {|cstechrepAuthorListBib},
+		title  = {\cstechrepTitleBib},
+		institution = {\cstechrepInstitution, \cstechrepDepartment},
+		type   = {\cstechrepType},
+		number = {\cstechrepNumber},
+		year   = {|cstechrepYear},
+		month  = {|cstechrepMonth},
+		langid  = {|cstechrepLang},
+	}
+\end{filecontents*}
+
+
+\usepackage{fontawesome}
+\usepackage{relsize}
+\usepackage{lipsum}
+\usepackage{graphicx}
+\usepackage{tikz}
+\usetikzlibrary{shapes,arrows,positioning,fit,calc}
+
+\makeatletter
+\@beginparpenalty=10000
+\makeatother
+
+\hyphenation{Brau-erei-daten Visua-li-sie-rung}
+
+\begin{document}
+	\selectlanguage{\cstechrepLang}
+
+	\maketitle
+
+	\begin{abstract}
+		A cloud-enabled, real-time, role-based IoT visualization platform for industrial brewery data.
+	\end{abstract}
+
+	\begin{IEEEkeywords}
+		IoT, Cloud, AWS, 3D visualization, PLC, React
+	\end{IEEEkeywords}
+
+	\section{INTRODUCTION}
+
+	BrewVis is a web application that enables members of the university student group \textquote{Hochschulbräu AmBier} to analyze and monitor sensor data from their Siemens programmable logic controller (PLC) online. Business-critical data is generated every minute in the brewing system, particularly the temperatures of the four cooling tanks as well as the control systems for the heating and pumps. Maintaining a constant and correct beer temperature is essential for the fermentation process. Currently, these values must be read manually on-site without direct online access. BrewVis automates this process by having the PLC send data to an AWS cloud every 15 seconds via HTTPS POST requests. In addition, the application provides the IT managers of the university student group (Tobias and Sören) with a reliable data foundation for detecting errors in the plant’s control system and ensuring that the brewing process can be reproduced precisely for future batches.
+
+	\subsection{Motivation}
+	The main motivation and inspiration for this project was the previously very time-consuming monitoring process. At present, a member has to physically visit the brewing facility almost every day to check the temperatures. If the cooling system fails unnoticed, an entire batch of beer may spoil in the worst case. To prevent such incidents and provide greater flexibility for the members, the team aims to create a solution with BrewVis that operates remotely, automatically, and with alarm support.
+
+	\subsection{Unique Selling Proposition}
+	Unlike generic dashboard builders, BrewVis avoids unnecessary overhead and is designed as a highly specialized monitoring tool tailored precisely to the student group's hardware. The system offers individually configurable thresholds and alerts for each user. A distinctive feature is the optional 3D visualization of the facility in the browser. Displaying temperatures floating above the virtual cooling tanks is more intuitive than using an abstract table-based representation. It allows potential sources of error (e.g., an overheated tank) to be identified spatially at one glance within the context of the real brewery.
+
+	\section{RELATED WORK}
+
+	The project was inspired by cloud- and web-based solutions for industrial data visualization. In the professional sector, Siemens offers Insights Hub (formerly MindSphere) \cite{mind_sphere}, a web-based Industrial IoT platform. While such enterprise solutions provide real-time dashboards in the browser, they are associated with immense licensing costs and are vastly oversized for smaller projects.
+
+	Alternatively, one could utilize purpose-built hardware and software solutions designed for breweries, such as \href{https://www.brewmation.com/brewing/cellar-controls}{Brewmation} \cite{brewmation}, \href{https://www.brewersdashboard.com/how-it-works}{Brewer's Dashboard} \cite{brewers_dashboard}, and \href{https://www.acrolon.com/For-Breweries}{Acrolon Technologies}\cite{acrolon}. Unfortunately, none of the products offers a combination of easy integration into existing hardware, 3D visualizations, and long-term usability in terms of cost, as well as easy maintenance by students.
+
+	An in-house solution such as BrewVis is therefore highly beneficial: Thanks to its cloud-native approach (AWS Free Tier), it incurs almost no operating costs, enables the seamless integration of a gamified 3D visualization, and provides the development team with valuable hands-on experience in the field of serverless cloud computing.
+
+	\section{REQUIREMENTS}
+
+	The requirements are formulated as user stories with acceptance criteria. The MUST requirements define the “Minimum Viable Product” (MVP). The SHOULD requirements are intended to be completed in subsequent iterations, while the user stories under OPTIONAL describe possible extensions of the product.
+
+	\subsection{MUST Requirements}
+
+	\begin{enumerate}[{US}1]
+
+		\item \textbf{Data Reception (Backend)} \\
+		The IT system, receives data from the PLC every 15 seconds in order to process and evaluate it.
+		\begin{itemize}
+			\item The PLC sends HTTPS push requests.
+			\item Communication is secured using a fixed password.
+			\item The data (timestamp and temperatures of tanks 1--4) is stored in the database.
+		\end{itemize}
+
+		\item \textbf{Display Dashboard} \\
+		As a member of the brewing group, I want to view the current temperatures of the cooling tanks in order to ensure beer quality.
+		\begin{itemize}
+			\item The web application can be accessed via a browser.
+			\item The current sensor values of the four tanks are displayed as digital thermometers.
+			\item The display updates automatically without requiring a manual page reload.
+		\end{itemize}
+
+		\item \textbf{Define and Display Alerts} \\
+		As a member of the brewing group, I want to define custom threshold values (e.g., Temp > 10$^\circ$C) in order to be alerted in the event of critical deviations.
+		\begin{itemize}
+			\item Input field for a threshold value per tank.
+			\item If the live value exceeds the threshold, a prominent red warning is displayed on the screen.
+		\end{itemize}
+
+	\end{enumerate}
+
+	% --- UI Mockup ---
+	\begin{figure}[htbp]
+		\centering
+		\makebox[\columnwidth][c]{\resizebox{1.03\columnwidth}{!}{%
+				\begin{tikzpicture}[x=1cm,y=1cm, font=\sffamily\small, scale=1.02]
+					\draw[thick, rounded corners=2mm, fill=white] (0,0) rectangle (8,5);
+					\draw[fill=gray!80, rounded corners=2mm] (0,4.2) rectangle (8,5);
+					\node[text=white] at (4,4.6) {\textbf{BrewVis Dashboard}};
+					\draw[thick, color=gray!50] (2.2,0) -- (2.2,4.2);
+					\node[fill=gray!20, minimum width=1.8cm, rounded corners] at (1.1, 3.5) {Live Tanks};
+					\node[draw=gray!50, minimum width=1.8cm, rounded corners] at (1.1, 2.7) {Alerts};
+					\node[draw=gray!50, minimum width=1.8cm, rounded corners] at (1.1, 1.9) {History};
+
+					\foreach \x/\temp in {3.5/5.2, 5.0/4.8, 6.5/5.1} {
+						\draw[thick, fill=cyan!10] (\x-0.4, 1.5) rectangle (\x+0.4, 3.5);
+						\draw[thick, fill=cyan!20] (\x, 3.5) ellipse (0.4 and 0.15);
+						\draw[thick] (\x, 1.5) ellipse (0.4 and 0.15);
+						\node[fill=white, draw=gray, rounded corners, inner sep=2pt] at (\x, 2.5) {\temp$^\circ$C};
+					}
+				\end{tikzpicture}%
+		}}
+		\caption{Draft Homescreen (2D Fallback View)}
+		\label{fig:ui_mockup}
+	\end{figure}
+	\vspace{0.2cm}
+
+	\subsection{SHOULD Requirements}
+
+	\begin{enumerate}[{US}1]
+		\setcounter{enumi}{3}
+		\item \textbf{Historical Data} \\
+		As the IT manager, I want to view historical temperature trends as line charts in order to optimize the PLC control system.
+		\begin{itemize}
+			\item “Statistics/History” button.
+			\item Selection of a time range (e.g., the last 24 hours).
+			\item Display of a graph showing the temperature curves.
+		\end{itemize}
+
+		\item \textbf{Email Notifications} \\
+		As a member of the brewing group, I want to optionally receive email notifications when warnings are triggered in order to respond even while offline.
+		\begin{itemize}
+			\item Checkbox “Enable email notifications” in the warning settings.
+			\item Automatic email delivery when threshold values are exceeded.
+		\end{itemize}
+	\end{enumerate}
+
+	\subsection{OPTIONAL Requirements}
+
+	\begin{enumerate}[{US}1]
+		\setcounter{enumi}{5}
+		\item \textbf{Role and User Management} \\
+		As an admin, I want to create user accounts without self-registration in order to control who has access to the system.
+		\begin{itemize}
+			\item No public registration page.
+			\item Admin panel for creating user accounts and logins.
+		\end{itemize}
+
+		\item \textbf{3D Plant Visualization} \\
+		As a member of the brewing group, I want to view a 3D model of the cooling tanks in the browser with the current temperatures displayed above them.
+		\begin{itemize}
+			\item “3D View” button.
+			\item WebGL-based rendered scene of the facility.
+			\item Live values displayed as text overlays within the 3D environment.
+		\end{itemize}
+	\end{enumerate}
+
+	\section{TECHNICAL CONCEPT}
+
+	% --- Architektur Visualisierung ---
+	\begin{figure}[htbp]
+		\centering
+		\makebox[\columnwidth][c]{\resizebox{1.03\columnwidth}{!}{%
+				\begin{tikzpicture}[node distance=1.2cm and 2.5cm, auto, font=\sffamily\footnotesize, scale=1.02]
+					\tikzstyle{device} = [draw, rectangle, fill=blue!10, text centered, minimum height=2.5em, rounded corners, text width=2cm]
+					\tikzstyle{aws} = [draw, rectangle, fill=orange!15, text centered, minimum height=2.5em, rounded corners, text width=2.2cm]
+					\tikzstyle{frontend} = [draw, rectangle, fill=green!10, text centered, minimum height=2.5em, rounded corners, text width=2cm]
+					\tikzstyle{line} = [draw, thick, -latex']
+
+					\node [device] (sps) {Siemens PLC};
+					\node [aws, right=of sps] (api) {AWS API Gateway};
+					\node [aws, right=of api] (lambda) {AWS Lambda\\(Backend)};
+					\node [aws, below=of lambda] (db) {AWS DynamoDB};
+
+					\node [frontend, below=of sps] (react) {React Web-App\\(+ Three.js)};
+					\node [aws, right=of react] (cognito) {AWS Cognito\\(Auth)};
+
+					\path [line] (sps) -- node[midway, above, yshift=1mm, font=\scriptsize] {HTTPS POST} (api);
+					\path [line] (api) -- (lambda);
+					\path [line] (lambda) -- node[right] {Read/Write} (db);
+
+					\path [line, dashed] (react) -- node[midway, right, xshift=1mm, font=\scriptsize] {REST} (api);
+					\path [line, <->] (react) -- node[midway, above, font=\scriptsize] {Login} (cognito);
+
+				\end{tikzpicture}%
+		}}
+		\caption{Cloud Architecture \& Data Flow}
+		\label{fig:architektur}
+	\end{figure}
+	\vspace{0.2cm}
+
+	\subsection{Database -- AWS DynamoDB}
+	AWS DynamoDB \cite{aws_dynamodb} serves as the central storage solution. As a high-performance NoSQL database, it persistently stores the time-series data received from the PLC every 15 seconds.
+
+	\subsection{REST API -- AWS API Gateway}
+	Data ingestion is handled via a REST API. AWS API Gateway \cite{aws_apigateway} provides a secure endpoint to which the PLC sends its payloads.
+
+	\subsection{Back End -- AWS Lambda}
+	All server-side logic (password validation of PLC requests, email notifications for warnings, and database queries) is executed serverlessly using AWS Lambda \cite{aws_lambda} functions.
+
+	\subsection{Web App -- React \& Three.js}
+	The front end is implemented as a single-page application using React \cite{reactjs}. For the 3D visualization required in US7, the JavaScript library Three.js \cite{threejs} is used to render models directly in the user’s browser via WebGL.
+
+	% ======== References =========
+	\sloppy
+	\nocite{*}
+	\printbibliography[notcategory=selfref]
+
+\end{document}
