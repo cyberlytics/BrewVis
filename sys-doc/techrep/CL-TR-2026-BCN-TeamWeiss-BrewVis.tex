@@ -1,6 +1,8 @@
 \PassOptionsToPackage{type=CC,modifier=by,version=4.0}{doclicense}
 \documentclass[conference,a4paper,flushend]{cs-techrep}
 \pdfoutput=1
+\\
+
 
 \addbibresource{embedded.bib}
 \addbibresource{webdev_commons.bib}
@@ -152,10 +154,74 @@ IoT; AWS; React; Brauerei; Serverless; DynamoDB; Cognito; Three.js
 % TODO
 
 \subsubsection{Login}
-% TODO – Lea
+% Autor dieser Section: Lea Pankratz
+
+Die Login-Komponente (\texttt{Login.jsx}) ist der Einstiegspunkt der Webanwendung
+und übernimmt die Authentifizierung der Benutzer gegenüber Amazon Cognito~\cite{aws_cognito}.
+Der Aufbau folgt dem \ac{spa}-Prinzip: Zugangsdaten werden direkt aus dem Browser
+an den Cognito-Endpunkt übermittelt, ein eigener Backend-Proxy ist nicht erforderlich.
+
+\paragraph{Visuelles Design.}
+Die Komponente zeigt eine zentrierte Karte auf hellem Hintergrund (\texttt{\#f8f9fa}).
+Als Akzentfarbe wird Teal (\texttt{\#0d9488}) eingesetzt, die als primäre Markenfarbe
+in der gesamten Anwendung konsistent verwendet wird.
+Während eines laufenden Authentifizierungsversuchs ist der Anmelde-Button deaktiviert
+und zeigt den Status \emph{Anmelden\ldots}, um Mehrfachklicks zu verhindern.
+Schlägt die Authentifizierung fehl, erscheint die Cognito-Fehlermeldung unterhalb
+des Formulars in der Fehlerfarbe (\texttt{\#dc2626}).
+
+\paragraph{Technischer Ablauf.}
+Bei einem Anmeldeversuch sendet die Komponente einen \texttt{POST}-Request
+direkt an den Cognito-Endpunkt \texttt{cognito-idp.eu-central-1.amazonaws.com}
+mit dem Auth-Flow \texttt{USER\_PASSWORD\_AUTH}.
+Der verwendete App-Client ist als \emph{Public Client} (Single-Page Application)
+konfiguriert und besitzt kein Client-Secret, da dieses im Browser-Quelltext
+einsehbar wäre.
+Bei erfolgreicher Authentifizierung wird das zurückgegebene \texttt{IdToken}
+als \ac{jwt} an die übergeordnete Komponente \texttt{App.jsx} weitergegeben,
+die daraufhin das Dashboard darstellt.
+
+\paragraph{Abmelden.}
+Ein expliziter Cognito-Logout-Call findet nicht statt.
+Der Abmeldevorgang setzt das Token in \texttt{App.jsx} auf \texttt{null},
+woraufhin React erneut die Login-Seite rendert.
+Das \ac{jwt} läuft serverseitig nach einer Stunde automatisch ab.
 
 \subsubsection{Dashboard}
-% TODO – Julia
+% Autor dieser Section: Julia Penelope Horst
+
+Die Dashboard-Komponente (\texttt{Dashboard.jsx}) bildet die Hauptansicht
+von BrewVis nach erfolgreichem Login.
+Sie stellt Echtzeit-Messwerte aller angeschlossenen Sensorgruppen
+dar und aktualisiert sich automatisch alle 15~Sekunden über einen
+\texttt{setInterval}-Mechanismus.
+
+\paragraph{Visuelles Design.}
+Das Layout verwendet einen hellen Hintergrund (\texttt{\#f8f9fa}) mit
+weißen Karten (\texttt{\#ffffff}), um die Temperaturwerte klar
+hervorzuheben.
+Die Schriftarten \emph{DM~Sans} für Fließtext und \emph{DM~Mono}
+für numerische Werte und Badges werden über Google Fonts eingebunden.
+Temperaturen werden farbcodiert dargestellt:
+grün für Abweichungen $\leq 0{,}5\,°C$,
+gelb für $0{,}5$--$2\,°C$
+und rot für Abweichungen $> 2\,°C$ (Alarm).
+
+\paragraph{Statusleiste.}
+Am oberen Rand der Seite ist eine permanente Statusleiste eingeblendet,
+die einen Live-Indikator (grüner Punkt, sofern der letzte Datenpunkt
+weniger als 30~Sekunden zurückliegt), den relativen Zeitstempel
+des letzten Datenpunkts sowie die Anzahl aktiver Alarme anzeigt.
+Über Schaltflächen in der Statusleiste kann zwischen der
+Dashboard-Ansicht, der 3D-Ansicht und dem Abmelden gewechselt werden.
+
+\paragraph{Kartenstruktur.}
+Die Seite ist in drei Bereiche gegliedert:
+sechs Kühltank-Karten, eine Braukessel-Karte und eine Pumpen-Karte.
+Jede Karte zeigt den aktuellen Ist-Wert der Haupttemperatur,
+den Sollwert sowie relevante Betriebszustände (Auto-Modus, Ein/Aus,
+Handventil) als farbige Badges.
+Ein Klick auf eine Karte öffnet den Verlaufs-Drawer.
 
 \subsubsection{3D-Ansicht}
 % TODO – Tobias
