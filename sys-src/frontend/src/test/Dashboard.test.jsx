@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest"
-import { parseBool, timeAgo } from "./Dashboard"
+import { parseBool, timeAgo, getTankStatus } from "../pages/Dashboard"
 
 describe("parseBool", () => {
     it("gibt true für 1 zurück", () => {
@@ -39,5 +39,24 @@ describe("timeAgo", () => {
         const date = new Date(now - 7200000).toISOString()
 
         expect(timeAgo(date)).toContain("h")
+    })
+})
+
+describe("getTankStatus", () => {
+
+    it("liefert alarm bei mehr als 2 Grad Abweichung", () => {
+        expect(getTankStatus(25, 20)).toBe("alarm")
+    })
+
+    it("liefert warn bei mehr als 0.5 Grad Abweichung", () => {
+        expect(getTankStatus(20.8, 20)).toBe("warn")
+    })
+
+    it("liefert ok bei kleiner Abweichung", () => {
+        expect(getTankStatus(20.2, 20)).toBe("ok")
+    })
+
+    it("liefert unknown bei fehlenden Daten", () => {
+        expect(getTankStatus(null, 20)).toBe("unknown")
     })
 })
