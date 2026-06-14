@@ -43,6 +43,24 @@ function parseBool(val) {
     return false
 }
 
+function getTankStatus(istTemp, sollTemp) {
+    if (istTemp === null || sollTemp === null) {
+        return "unknown"
+    }
+
+    const diff = Math.abs(istTemp - sollTemp)
+
+    if (diff > 2) {
+        return "alarm"
+    }
+
+    if (diff > 0.5) {
+        return "warn"
+    }
+
+    return "ok"
+}
+
 //früher stand hier noch: if (val === undefined) return false
 //hab ich erstmal rausgemacht weil undefined eh selten vorkommt
 
@@ -74,11 +92,14 @@ function StatusBadge({ label, active }) {
 }
 
 function TankCard({ tank }) {
-    const diff  = tank.istTemp !== null && tank.sollTemp !== null
+    const diff = tank.istTemp !== null && tank.sollTemp !== null
         ? tank.istTemp - tank.sollTemp
         : null
-    const alarm = diff !== null && Math.abs(diff) > 2
-    const warn  = diff !== null && Math.abs(diff) > 0.5 && !alarm
+
+    const status = getTankStatus(tank.istTemp, tank.sollTemp)
+
+    const alarm = status === "alarm"
+    const warn  = status === "warn"
     const color = alarm ? C.red : warn ? C.amber : C.teal
 
     //TODO: evtl noch Farbe für die Card selbst wenn alarm aktiv
@@ -199,6 +220,7 @@ function SystemCard({ title, short, rows }) {
     )
 }
 
+export { parseBool, timeAgo, getTankStatus, StatusBadge, TankCard, SystemCard }
 export default function Dashboard({ idToken, onLogout }) {
     const [tanks,    setTanks]    = useState(null)
     const [bk,       setBk]       = useState(null)
