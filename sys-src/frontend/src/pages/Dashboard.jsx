@@ -29,6 +29,16 @@ async function fetchLatest(sensorId, idToken) {
     return data.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0]
 }
 
+//verlaufsdaten holen, mehr stunden als fetchLatest
+async function fetchHistory(sensorId, idToken, hours = 6) {
+    const url = `${API_URL}/data?sensorId=${encodeURIComponent(sensorId)}&hours=${hours}`
+    const res = await fetch(url, { headers: { Authorization: idToken } })
+    if (!res.ok) return []
+    const data = await res.json()
+    if (!data || data.length === 0) return []
+    return data.sort((a, b) => new Date(a.timestamp) - new Date(b.timestamp))
+}
+
 function timeAgo(iso) {
     const diff = Math.floor((Date.now() - new Date(iso)) / 1000)
     if (diff < 60) return `vor ${diff}s`
@@ -36,7 +46,6 @@ function timeAgo(iso) {
     return `vor ${Math.floor(diff / 3600)}h`
 }
 
-//0 oder false = aus, 1 oder true = an
 function parseBool(val) {
     if (val === 1 || val === true) return true
     if (val === "1" || val === "true") return true
@@ -60,9 +69,6 @@ function getTankStatus(istTemp, sollTemp) {
 
     return "ok"
 }
-
-//früher stand hier noch: if (val === undefined) return false
-//hab ich erstmal rausgemacht weil undefined eh selten vorkommt
 
 function StatusBadge({ label, active }) {
     return (
@@ -91,25 +97,244 @@ function StatusBadge({ label, active }) {
     )
 }
 
-function TankCard({ tank }) {
-    const diff = tank.istTemp !== null && tank.sollTemp !== null
+//simples SVG-Liniendiagramm, kein recharts o.ä. weil das zu viel overhead wäre
+//Idee von hier: https://stackoverflow.com/questions/44278985/svg-polyline-from-array-of-points
+function MiniChart({ points, color = C.teal, width = 280, height = 60 }) {
+    if (!points || points.length < 2) {
+        return (
+            <div style={{
+                width,
+                height,
+                display: "flex",
+                alignItems: "center",
+                justifyContent: "center",
+                fontSize: 11,
+                fontFamily: C.mono,
+                color: C.textFaint,
+            }}>
+                nicht genug Daten
+            </div>
+        )
+    }
+
+    const vals = points.map(p => p.value)
+    const minVal = Math.min(...vals)
+    const maxVal = Math.max(...vals)
+    const range = maxVal - minVal || 1
+
+    //padding damit linie nicht am rand klebt
+    const padX = 4
+    const padY = 6
+
+    const toX = (i) => padX + (i / (points.length - 1)) * (width - padX * 2)
+    const toY = (v) => padY + (1 - (v - minVal) / range) * (height - padY * 2)
+
+    const polyPoints = points.map((p, i) => `${toX(i)},${toY(p.value)}`).join(" ")
+
+    //füllbereich unter der kurve
+    const fillPoints =
+        `${toX(0)},${height} ` +
+        polyPoints +
+        ` ${toX(points.length - 1)},${height}`
+
+    return (
+        <svg width={width} height={height} style={{ display: "block" }}>
+            <defs>
+                <linearGradient id={`grad-${color.replace("#", "")}`} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%"   stopColor={color} stopOpacity="0.15" />
+                    <stop offset="100%" stopColor={color} stopOpacity="0.01" />
+                </linearGradient>
+            </defs>
+            <polygon
+                points={fillPoints}
+                fill={`url(#grad-${color.replace("#", "")})`}
+            />
+            <polyline
+                points={polyPoints}
+                fill="none"
+                stroke={color}
+                strokeWidth="1.5"
+                strokeLinejoin="round"
+                strokeLinecap="round"
+            />
+        </svg>
+    )
+}
+
+//DetailDrawer - erster entwurf, noch nicht perfekt
+function DetailDrawer({ tank, idToken, onClose }) {
+    const [histIst,  setHistIst]  = useState([])
+    const [histSoll, setHistSoll] = useState([])
+    const [loadingHist, setLoadingHist] = useState(false)
+
+    useEffect(() => {
+        if (!tank) return
+        setLoadingHist(true)
+
+        //beide verlaufe parallel holen
+        Promise.all([
+            fetchHistory(`T${tank.id}_IstT`,  idToken, 6),
+            fetchHistory(`T${tank.id}_SollT`, idToken, 6),
+        ]).then(([ist, soll]) => {
+            setHistIst(ist.map(p => ({ value: parseFloat(p.value), ts: p.timestamp })))
+            setHistSoll(soll.map(p => ({ value: parseFloat(p.value), ts: p.timestamp })))
+        }).catch(err => {
+            console.error("verlauf laden fehler:", err)
+        }).finally(() => {
+            setLoadingHist(false)
+        })
+    }, [tank?.id])
+
+    if (!tank) return null
+
+    const diff  = tank.istTemp !== null && tank.sollTemp !== null
         ? tank.istTemp - tank.sollTemp
         : null
+    const alarm = diff !== null && Math.abs(diff) > 2
+    const color = alarm ? C.red : C.teal
 
+    return (
+        <>
+            {/* backdrop */}
+            <div
+                onClick={onClose}
+                style={{
+                    position: "fixed", inset: 0,
+                    background: "rgba(0,0,0,0.2)",
+                    zIndex: 50,
+                }}
+            />
+
+            <div style={{
+                position: "fixed",
+                right: 0, top: 0, bottom: 0,
+                width: 360,
+                background: C.surface,
+                borderLeft: `1px solid ${C.border}`,
+                zIndex: 51,
+                display: "flex",
+                flexDirection: "column",
+                boxShadow: "-4px 0 20px rgba(0,0,0,0.08)",
+            }}>
+                <div style={{
+                    padding: "16px 20px",
+                    borderBottom: `1px solid ${C.border}`,
+                    display: "flex",
+                    justifyContent: "space-between",
+                    alignItems: "center",
+                }}>
+                    <div>
+                        <div style={{ fontSize: 10, color: C.textFaint, fontFamily: C.mono, textTransform: "uppercase", letterSpacing: "0.08em" }}>
+                            T{tank.id}
+                        </div>
+                        <div style={{ fontSize: 15, fontWeight: 600 }}>Kühltank {tank.id}</div>
+                    </div>
+                    <button
+                        onClick={onClose}
+                        style={{
+                            border: "none", background: "transparent",
+                            cursor: "pointer", fontSize: 18, color: C.textFaint,
+                            lineHeight: 1, padding: 4,
+                        }}
+                    >
+                        ✕
+                    </button>
+                </div>
+
+                <div style={{ padding: "20px", overflowY: "auto", flex: 1 }}>
+                    <div style={{ display: "flex", alignItems: "baseline", gap: 4, marginBottom: 4 }}>
+            <span style={{ fontSize: 40, fontWeight: 700, color, fontFamily: C.mono, lineHeight: 1 }}>
+              {tank.istTemp !== null ? tank.istTemp.toFixed(1) : "—"}
+            </span>
+                        <span style={{ fontSize: 16, color: C.textFaint }}>°C</span>
+                    </div>
+
+                    <div style={{ fontSize: 12, color: C.textFaint, fontFamily: C.mono, marginBottom: 20 }}>
+                        Soll {tank.sollTemp !== null ? tank.sollTemp.toFixed(1) : "—"}°C
+                        {diff !== null && (
+                            <span style={{ marginLeft: 6, color }}>
+                {diff > 0 ? "+" : ""}{diff.toFixed(1)}°
+              </span>
+                        )}
+                    </div>
+
+                    <div style={{ display: "flex", gap: 4, marginBottom: 24 }}>
+                        <StatusBadge label="Auto" active={tank.autoModus} />
+                        <StatusBadge label="Ein"  active={tank.einschalten} />
+                        <StatusBadge label="Hand" active={tank.handVentil} />
+                    </div>
+
+                    {/* temperaturverlauf */}
+                    <div style={{
+                        fontSize: 11,
+                        fontFamily: C.mono,
+                        color: C.textFaint,
+                        textTransform: "uppercase",
+                        letterSpacing: "0.08em",
+                        marginBottom: 10,
+                    }}>
+                        Verlauf (6h)
+                    </div>
+
+                    <div style={{
+                        background: C.bg,
+                        borderRadius: 8,
+                        padding: "12px",
+                        border: `1px solid ${C.border}`,
+                    }}>
+                        {loadingHist ? (
+                            <div style={{ fontSize: 11, fontFamily: C.mono, color: C.textFaint, textAlign: "center", padding: "20px 0" }}>
+                                lade Verlauf...
+                            </div>
+                        ) : (
+                            <>
+                                {/* sollwert-linie drüber legen wäre schöner, kommt später */}
+                                <MiniChart points={histIst} color={color} width={296} height={80} />
+
+                                {/*Alte variante war width 260 aber das hat nich gestimmt mit padding*/}
+                                {/* <MiniChart points={histIst} color={color} width={260} height={80} /> */}
+
+                                <div style={{ display: "flex", gap: 12, marginTop: 8 }}>
+                                    <div style={{ display: "flex", alignItems: "center", gap: 4 }}>
+                                        <div style={{ width: 12, height: 2, background: color, borderRadius: 1 }} />
+                                        <span style={{ fontSize: 10, fontFamily: C.mono, color: C.textFaint }}>Ist</span>
+                                    </div>
+                                </div>
+                            </>
+                        )}
+                    </div>
+
+                    {/*TODO: hier noch soll-verlauf einzeichnen wenn ich weiß wie man zwei SVG-kurven überlagert*/}
+                </div>
+            </div>
+        </>
+    )
+}
+
+function TankCard({ tank, onClick }) {
+    const diff  = tank.istTemp !== null && tank.sollTemp !== null
+        ? tank.istTemp - tank.sollTemp
+        : null
     const status = getTankStatus(tank.istTemp, tank.sollTemp)
 
     const alarm = status === "alarm"
     const warn  = status === "warn"
     const color = alarm ? C.red : warn ? C.amber : C.teal
 
-    //TODO: evtl noch Farbe für die Card selbst wenn alarm aktiv
     return (
-        <div style={{
-            background: C.surface,
-            border: `1px solid ${alarm ? "#fca5a5" : C.border}`,
-            borderRadius: 12,
-            padding: "16px 16px 12px",
-        }}>
+        <div
+            onClick={onClick}
+            style={{
+                background: C.surface,
+                border: `1px solid ${alarm ? "#fca5a5" : C.border}`,
+                borderRadius: 12,
+                padding: "16px 16px 12px",
+                cursor: "pointer",
+                transition: "box-shadow 0.15s ease",
+            }}
+            onMouseEnter={e => e.currentTarget.style.boxShadow = "0 2px 12px rgba(0,0,0,0.08)"}
+            onMouseLeave={e => e.currentTarget.style.boxShadow = "none"}
+        >
             <div style={{ display: "flex", justifyContent: "space-between", marginBottom: 10 }}>
                 <div>
                     <div style={{
@@ -164,7 +389,6 @@ function TankCard({ tank }) {
                 )}
             </div>
 
-            {/* status badges - an, auto, hand */}
             <div style={{ display: "flex", gap: 4, flexWrap: "wrap" }}>
                 <StatusBadge label="Auto" active={tank.autoModus} />
                 <StatusBadge label="Ein"  active={tank.einschalten} />
@@ -202,9 +426,7 @@ function SystemCard({ title, short, rows }) {
                         justifyContent: "space-between",
                         alignItems: "center",
                     }}>
-            <span style={{ fontSize: 12, color: C.textFaint, fontFamily: C.mono }}>
-              {r.label}
-            </span>
+                        <span style={{ fontSize: 12, color: C.textFaint, fontFamily: C.mono }}>{r.label}</span>
                         <span style={{
                             fontSize: 14,
                             fontWeight: 600,
@@ -221,12 +443,13 @@ function SystemCard({ title, short, rows }) {
 }
 
 export { parseBool, timeAgo, getTankStatus, StatusBadge, TankCard, SystemCard }
-export default function Dashboard({ idToken, onLogout }) {
+export default function Dashboard({ idToken, onLogout, onSwitch3D }) {
     const [tanks,    setTanks]    = useState(null)
     const [bk,       setBk]       = useState(null)
     const [pumpe,    setPumpe]    = useState(null)
     const [lastSeen, setLastSeen] = useState(null)
     const [loading,  setLoading]  = useState(false)
+    const [selected, setSelected] = useState(null)
 
     async function loadLiveData() {
         if (loading) return
@@ -275,6 +498,12 @@ export default function Dashboard({ idToken, onLogout }) {
             })
 
             if (bkIst) setLastSeen(bkIst.timestamp)
+
+            //selektierten tank aktualisieren wenn drawer offen ist
+            if (selected !== null && tankData.length > 0) {
+                const updated = tankData.find(t => t.id === selected.id)
+                if (updated) setSelected(updated)
+            }
         } catch(err) {
             console.error("loadLiveData fehler:", err)
         } finally {
@@ -321,6 +550,7 @@ export default function Dashboard({ idToken, onLogout }) {
 
                     <div style={{ width: 1, height: 16, background: C.border }} />
 
+                    {/* live-indikator */}
                     <div style={{ display: "flex", alignItems: "center", gap: 5 }}>
             <span style={{
                 width: 7,
@@ -329,11 +559,7 @@ export default function Dashboard({ idToken, onLogout }) {
                 background: isLive ? C.teal : C.red,
                 boxShadow: isLive ? "0 0 0 2px rgba(13,148,136,0.2)" : "none",
             }} />
-                        <span style={{
-                            fontSize: 12,
-                            fontFamily: C.mono,
-                            color: isLive ? C.teal : C.red,
-                        }}>
+                        <span style={{ fontSize: 12, fontFamily: C.mono, color: isLive ? C.teal : C.red }}>
               {isLive ? "Live" : "offline"}
             </span>
                         {lastSeen && (
@@ -358,18 +584,41 @@ export default function Dashboard({ idToken, onLogout }) {
                     )}
                 </div>
 
-                <button onClick={onLogout} style={{
-                    padding: "4px 12px",
-                    borderRadius: 8,
-                    fontSize: 12,
-                    fontFamily: C.mono,
-                    background: "transparent",
-                    border: `1px solid ${C.border}`,
-                    color: C.textMuted,
-                    cursor: "pointer",
-                }}>
-                    Abmelden
-                </button>
+                {/* menübuttons rechts */}
+                <div style={{ display: "flex", gap: 6 }}>
+                    {onSwitch3D && (
+                        <button
+                            onClick={onSwitch3D}
+                            style={{
+                                padding: "4px 12px",
+                                borderRadius: 8,
+                                fontSize: 12,
+                                fontFamily: C.mono,
+                                background: "transparent",
+                                border: `1px solid ${C.border}`,
+                                color: C.textMuted,
+                                cursor: "pointer",
+                            }}
+                        >
+                            3D-Ansicht
+                        </button>
+                    )}
+                    <button
+                        onClick={onLogout}
+                        style={{
+                            padding: "4px 12px",
+                            borderRadius: 8,
+                            fontSize: 12,
+                            fontFamily: C.mono,
+                            background: "transparent",
+                            border: `1px solid ${C.border}`,
+                            color: C.textMuted,
+                            cursor: "pointer",
+                        }}
+                    >
+                        Abmelden
+                    </button>
+                </div>
             </div>
 
             <div style={{ maxWidth: 1100, margin: "0 auto", padding: "24px 20px" }}>
@@ -392,7 +641,13 @@ export default function Dashboard({ idToken, onLogout }) {
                     marginBottom: 24,
                 }}>
                     {tanks
-                        ? tanks.map(t => <TankCard key={t.id} tank={t} />)
+                        ? tanks.map(t => (
+                            <TankCard
+                                key={t.id}
+                                tank={t}
+                                onClick={() => setSelected(t)}
+                            />
+                        ))
                         : [1,2,3,4,5,6].map(n => (
                             <div key={n} style={{
                                 background: C.surface,
@@ -445,6 +700,13 @@ export default function Dashboard({ idToken, onLogout }) {
                     )}
                 </div>
             </div>
+
+            {/* detail-drawer - tank auswählen */}
+            <DetailDrawer
+                tank={selected}
+                idToken={idToken}
+                onClose={() => setSelected(null)}
+            />
 
             <style>{`
         * { box-sizing: border-box; }
