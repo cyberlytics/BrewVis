@@ -30,17 +30,20 @@ async function fetchLatest(sensorId, idToken) {
   return data.sort((a, b) => new Date(b.timestamp) - new Date(a.timestamp))[0]
 }
 
-function timeAgo(iso) {
+//Wandelt Zeitstempel um
+export function timeAgo(iso) {
   const diff = Math.floor((Date.now() - new Date(iso)) / 1000)
   if (diff < 60) return `vor ${diff}s`
   if (diff < 3600) return `vor ${Math.floor(diff / 60)}min`
   return `vor ${Math.floor(diff / 3600)}h`
 }
 
-function parseBool(val) {
+//Wandelt Sensorwerte in Boolean um
+export function parseBool(val) {
   return val === 1 || val === true
 }
 
+//Karte für einen Kühltank
 function TankCard({ tank }) {
   const diff  = tank.istTemp !== null && tank.sollTemp !== null ? tank.istTemp - tank.sollTemp : null
   const alarm = diff !== null && Math.abs(diff) > 2
