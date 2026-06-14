@@ -1,5 +1,13 @@
 import { describe, it, expect } from "vitest"
-import { parseBool, timeAgo, getTankStatus } from "../pages/Dashboard"
+import { render, screen } from "@testing-library/react"
+import {
+    parseBool,
+    timeAgo,
+    getTankStatus,
+    StatusBadge,
+    TankCard,
+    SystemCard
+} from "../pages/Dashboard"
 
 describe("parseBool", () => {
     it("gibt true für 1 zurück", () => {
@@ -58,5 +66,62 @@ describe("getTankStatus", () => {
 
     it("liefert unknown bei fehlenden Daten", () => {
         expect(getTankStatus(null, 20)).toBe("unknown")
+    })
+})
+
+describe("TankCard", () => {
+    it("zeigt Alarm bei starker Temperaturabweichung", () => {
+        render(
+            <TankCard
+                tank={{
+                    id: 1,
+                    istTemp: 25,
+                    sollTemp: 20,
+                    autoModus: true,
+                    einschalten: false,
+                    handVentil: true,
+                }}
+            />
+        )
+
+        expect(screen.getByText("Kühltank 1")).toBeTruthy()
+        expect(screen.getByText("Alarm")).toBeTruthy()
+        expect(screen.getByText("25.0")).toBeTruthy()
+    })
+
+    it("zeigt Platzhalter bei fehlenden Temperaturen", () => {
+        render(
+            <TankCard
+                tank={{
+                    id: 2,
+                    istTemp: null,
+                    sollTemp: null,
+                    autoModus: false,
+                    einschalten: false,
+                    handVentil: false,
+                }}
+            />
+        )
+
+        expect(screen.getByText("Kühltank 2")).toBeTruthy()
+        expect(screen.getAllByText("—").length).toBeGreaterThan(0)
+    })
+})
+
+describe("SystemCard", () => {
+    it("zeigt Systemwerte an", () => {
+        render(
+            <SystemCard
+                title="Braukessel"
+                short="BK"
+                rows={[
+                    { label: "Ist-Temp", value: "20.0 °C" },
+                    { label: "Soll-Temp", value: "21.0 °C" },
+                ]}
+            />
+        )
+
+        expect(screen.getByText("Braukessel")).toBeTruthy()
+        expect(screen.getByText("20.0 °C")).toBeTruthy()
     })
 })
