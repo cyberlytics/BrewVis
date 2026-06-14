@@ -75,6 +75,8 @@ describe("TankCard", () => {
             <TankCard
                 tank={{
                     id: 1,
+                    short: "T1",
+                    label: "Kühltank 1",
                     istTemp: 25,
                     sollTemp: 20,
                     autoModus: true,
@@ -94,6 +96,8 @@ describe("TankCard", () => {
             <TankCard
                 tank={{
                     id: 2,
+                    short: "T2",
+                    label: "Kühltank 2",
                     istTemp: null,
                     sollTemp: null,
                     autoModus: false,
