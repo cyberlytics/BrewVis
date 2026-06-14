@@ -1,7 +1,7 @@
 \PassOptionsToPackage{type=CC,modifier=by,version=4.0}{doclicense}
 \documentclass[conference,a4paper,flushend]{cs-techrep}
 \pdfoutput=1
-\\
+
 
 
 \addbibresource{embedded.bib}
@@ -229,7 +229,40 @@ Ein Klick auf eine Karte öffnet den Verlaufs-Drawer.
 \subsection{Anwendungsschicht – Backend}
 
 \subsubsection{Dateneingabe-API (ingest\_data)}
-% TODO – Sören
+% Autor dieser Section: Sören Mathwig
+
+Die Lambda-Funktion \texttt{BrewVis-ingestData} empfängt die
+Messdaten der Speicherprogrammierbare Steuerung (SPS) über einen HTTP-Get-Request und
+schreibt jeden übergebenen Sensorwert als eigenständiges Item
+in die DynamoDB-Tabelle \texttt{BrewVis-Data}~\cite{aws_dynamodb}.
+
+\paragraph{Endpunkt und Authentifizierung}
+Der Endpunkt ist unter
+\texttt{GET /prod/data?token=\ldots\&sensorId=wert\&\ldots}
+erreichbar.
+Als Authentifizierungsmechanismus dient ein fester Query-Parameter
+\texttt{token}, dessen Wert in der Lambda verglichen wird.
+Anfragen mit ungültigem Token werden mit \texttt{HTTP~403} abgewiesen;
+Anfragen ohne Query-Parameter mit \texttt{HTTP~400}.
+
+\paragraph{Datenverarbeitung}
+Für jeden empfangenen Parameter (außer \texttt{token}) wird ein
+DynamoDB-Item mit den Feldern \texttt{sensorId}, \texttt{timestamp} 
+und \texttt{value} angelegt.
+Alle Items einer SPS-Nachricht erhalten denselben Zeitstempel,
+da sie zur gleichen Messung gehören.
+Numerische Werte werden als \texttt{Decimal} gespeichert,
+da DynamoDB den Typ \texttt{float} nicht unterstützt;
+die Konvertierung erfolgt über \texttt{Decimal(str(wert))},
+um Ungenauigkeiten bei der direkten \texttt{float}-zu-\texttt{Decimal}-Konvertierung
+zu vermeiden.
+
+\paragraph{Lambda-Proxy-Integration}
+Die Methode ist mit aktivierter Lambda-Proxy-Integration in
+API~Gateway konfiguriert.
+Ohne diese Einstellung werden Query-Parameter nicht automatisch
+an die Lambda weitergeleitet, sondern müssen über Mapping-Templates
+explizit übergeben werden.
 
 \subsubsection{Datenabruf-API (get\_data)}
 % TODO – Sören
