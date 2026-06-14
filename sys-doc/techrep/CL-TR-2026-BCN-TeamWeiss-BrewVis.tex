@@ -1,6 +1,8 @@
 \PassOptionsToPackage{type=CC,modifier=by,version=4.0}{doclicense}
 \documentclass[conference,a4paper,flushend]{cs-techrep}
 \pdfoutput=1
+\\
+
 
 \addbibresource{embedded.bib}
 \addbibresource{webdev_commons.bib}
@@ -152,7 +154,38 @@ IoT; AWS; React; Brauerei; Serverless; DynamoDB; Cognito; Three.js
 % TODO
 
 \subsubsection{Login}
-% TODO – Lea
+% Autor dieser Section: Lea Pankratz
+
+Die Login-Komponente (\texttt{Login.jsx}) ist der Einstiegspunkt der Webanwendung
+und übernimmt die Authentifizierung der Benutzer gegenüber Amazon Cognito~\cite{aws_cognito}.
+Der Aufbau folgt dem \ac{spa}-Prinzip: Zugangsdaten werden direkt aus dem Browser
+an den Cognito-Endpunkt übermittelt, ein eigener Backend-Proxy ist nicht erforderlich.
+
+\paragraph{Visuelles Design.}
+Die Komponente zeigt eine zentrierte Karte auf hellem Hintergrund (\texttt{\#f8f9fa}).
+Als Akzentfarbe wird Teal (\texttt{\#0d9488}) eingesetzt, die als primäre Markenfarbe
+in der gesamten Anwendung konsistent verwendet wird.
+Während eines laufenden Authentifizierungsversuchs ist der Anmelde-Button deaktiviert
+und zeigt den Status \emph{Anmelden\ldots}, um Mehrfachklicks zu verhindern.
+Schlägt die Authentifizierung fehl, erscheint die Cognito-Fehlermeldung unterhalb
+des Formulars in der Fehlerfarbe (\texttt{\#dc2626}).
+
+\paragraph{Technischer Ablauf.}
+Bei einem Anmeldeversuch sendet die Komponente einen \texttt{POST}-Request
+direkt an den Cognito-Endpunkt \texttt{cognito-idp.eu-central-1.amazonaws.com}
+mit dem Auth-Flow \texttt{USER\_PASSWORD\_AUTH}.
+Der verwendete App-Client ist als \emph{Public Client} (Single-Page Application)
+konfiguriert und besitzt kein Client-Secret, da dieses im Browser-Quelltext
+einsehbar wäre.
+Bei erfolgreicher Authentifizierung wird das zurückgegebene \texttt{IdToken}
+als \ac{jwt} an die übergeordnete Komponente \texttt{App.jsx} weitergegeben,
+die daraufhin das Dashboard darstellt.
+
+\paragraph{Abmelden.}
+Ein expliziter Cognito-Logout-Call findet nicht statt.
+Der Abmeldevorgang setzt das Token in \texttt{App.jsx} auf \texttt{null},
+woraufhin React erneut die Login-Seite rendert.
+Das \ac{jwt} läuft serverseitig nach einer Stunde automatisch ab.
 
 \subsubsection{Dashboard}
 % TODO – Julia
