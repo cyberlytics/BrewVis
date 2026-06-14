@@ -220,7 +220,7 @@ function SystemCard({ title, short, rows }) {
     )
 }
 
-export { parseBool, timeAgo, getTankStatus }
+export { parseBool, timeAgo, getTankStatus, StatusBadge, TankCard, SystemCard }
 export default function Dashboard({ idToken, onLogout }) {
     const [tanks,    setTanks]    = useState(null)
     const [bk,       setBk]       = useState(null)
