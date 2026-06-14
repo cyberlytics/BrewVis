@@ -1,7 +1,6 @@
 import { useState } from "react"
 
 const API_URL = "https://7prf7o7kgf.execute-api.eu-central-1.amazonaws.com/prod"
-const TEST_MAIL = "test@brewvis.de"
 
 const C = {
     bg:        "#f8f9fa",
@@ -19,20 +18,28 @@ const C = {
 }
 
 function EinstellungenPage({ idToken }) {
+    const [email,  setEmail]  = useState("")
     const [status, setStatus] = useState(null)
 
     async function sendMail() {
+        if (!email) return
         setStatus("sending")
         const res = await fetch(`${API_URL}/mail`, {
             method: "POST",
             headers: { "Content-Type": "application/json", Authorization: idToken },
             body: JSON.stringify({
-                to: TEST_MAIL,
+                to: email,
                 subject: "BrewVis Testmail",
                 message: "Das ist eine Testmail von BrewVis.",
             }),
         })
         setStatus(res.ok ? "ok" : "error")
+    }
+
+    //status zurücksetzen wenn email geändert wird
+    function handleEmailChange(e) {
+        setEmail(e.target.value)
+        if (status) setStatus(null)
     }
 
     return (
@@ -51,21 +58,44 @@ function EinstellungenPage({ idToken }) {
                     E-Mail Benachrichtigungen
                 </div>
                 <div style={{ fontSize: 12, color: C.textMuted, marginBottom: 16 }}>
-                    Testmail an {TEST_MAIL} senden
+                    Testmail an eine beliebige Adresse senden
                 </div>
+
+                <label style={{ fontSize: 12, fontFamily: C.mono, color: C.textMuted, display: "block", marginBottom: 6 }}>
+                    Empfänger
+                </label>
+                <input
+                    type="email"
+                    value={email}
+                    onChange={handleEmailChange}
+                    placeholder="beispiel@mail.de"
+                    style={{
+                        width: "100%",
+                        padding: "8px 12px",
+                        borderRadius: 8,
+                        border: `1px solid ${C.border}`,
+                        fontSize: 13,
+                        fontFamily: C.mono,
+                        color: C.text,
+                        background: C.bg,
+                        outline: "none",
+                        marginBottom: 12,
+                        boxSizing: "border-box",
+                    }}
+                />
 
                 <button
                     onClick={sendMail}
-                    disabled={status === "sending"}
+                    disabled={status === "sending" || !email}
                     style={{
                         padding: "7px 16px",
                         borderRadius: 8,
                         fontSize: 12,
                         fontFamily: C.mono,
-                        background: status === "sending" ? C.tealLight : C.teal,
-                        color: status === "sending" ? C.teal : "#fff",
+                        background: (!email || status === "sending") ? C.tealLight : C.teal,
+                        color: (!email || status === "sending") ? C.teal : "#fff",
                         border: `1px solid ${C.tealBorder}`,
-                        cursor: status === "sending" ? "not-allowed" : "pointer",
+                        cursor: (!email || status === "sending") ? "not-allowed" : "pointer",
                     }}
                 >
                     {status === "sending" ? "Sende..." : "Testmail senden"}
@@ -73,7 +103,7 @@ function EinstellungenPage({ idToken }) {
 
                 {status === "ok" && (
                     <div style={{ marginTop: 10, fontSize: 12, fontFamily: C.mono, color: C.teal }}>
-                        gesendet ✓
+                        gesendet an {email} ✓
                     </div>
                 )}
                 {status === "error" && (
@@ -86,10 +116,7 @@ function EinstellungenPage({ idToken }) {
     )
 }
 
-//einfaches routing: settings oder zurück
 export default function EmailTest({ idToken }) {
-    const [page, setPage] = useState("settings")
-
     return (
         <div style={{ minHeight: "100vh", background: C.bg }}>
             <div style={{
