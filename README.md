@@ -7,8 +7,8 @@ IoT-Monitoring-Dashboard für Brauereidaten auf AWS.
 | Name | GitHub |
 |---|---|
 | Tobias Mödl | @tmoedl |
-| Lea Pankratz | – |
-| Julia Penelope Horst | – |
+| Lea Pankratz | @prinzessinLEiA |
+| Julia Penelope Horst | @KoeniginPenelope |
 | Sören Mathwig | – |
 
 ## Architektur
@@ -37,7 +37,7 @@ pytest --cov=functions tests/
 
 # Frontend
 cd sys-src/frontend
-npm run test:coverage
+npx vitest run --coverage --environment jsdom
 ```
 
 ## Dokumentation
