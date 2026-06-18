@@ -149,6 +149,16 @@
 	Amazon DynamoDB als Datenhaltungsschicht.
 	Das Hosting erfolgt vollständig über \ac{aws}-Managed-Services
 	(\ac{aws} Amplify, API~Gateway, Cognito, SES).
+
+	% Autor dieser Section: Sören Mathwig
+	Das Backendsystem von BrewVis besteht aus drei AWS-Lambda-Funktionen,
+	die über ein gemeinsames API-Gateway unter der Basis-URL
+	\texttt{https://7prf7o7kgf.execute-api.eu-central-1.amazonaws.com/prod}
+	erreichbar sind.
+	Die Trennung in drei spezialisierte Funktionen folgt dem
+	Prinzip der minimalen Verantwortlichkeit:
+	\texttt{ingestData} schreibt Daten, \texttt{getData} liest Daten
+	und \texttt{sendEmail} sendet Benachrichtigungen.
 	
 	% ///////////////////////////////////////////////
 	\section{Verwandte Arbeiten}
@@ -322,43 +332,76 @@
 	% Autor dieser Section: Sören Mathwig
 	
 	Die Lambda-Funktion \texttt{BrewVis-ingestData} empfängt die
-	Messdaten der Speicherprogrammierbare Steuerung (SPS) über einen HTTP-Get-Request und
+	Messdaten der \ac{sps} über einen HTTP-\texttt{GET}-Request und
 	schreibt jeden übergebenen Sensorwert als eigenständiges Item
 	in die DynamoDB-Tabelle \texttt{BrewVis-Data}~\cite{aws_dynamodb}.
-	
-	\paragraph{Endpunkt und Authentifizierung}
+
+	\paragraph{Endpunkt und Authentifizierung.}
 	Der Endpunkt ist unter
 	\texttt{GET /prod/data?token=\ldots\&sensorId=wert\&\ldots}
 	erreichbar.
 	Als Authentifizierungsmechanismus dient ein fester Query-Parameter
-	\texttt{token}, dessen Wert in der Lambda verglichen wird.
+	\texttt{token}.
 	Anfragen mit ungültigem Token werden mit \texttt{HTTP~403} abgewiesen;
 	Anfragen ohne Query-Parameter mit \texttt{HTTP~400}.
-	
-	\paragraph{Datenverarbeitung}
+
+	\paragraph{Datenverarbeitung.}
 	Für jeden empfangenen Parameter (außer \texttt{token}) wird ein
-	DynamoDB-Item mit den Feldern \texttt{sensorId}, \texttt{timestamp} 
+	DynamoDB-Item mit \texttt{sensorId}, \texttt{timestamp} (UTC, ISO-8601)
 	und \texttt{value} angelegt.
-	Alle Items einer SPS-Nachricht erhalten denselben Zeitstempel,
-	da sie zur gleichen Messung gehören.
-	Numerische Werte werden als \texttt{Decimal} gespeichert,
-	da DynamoDB den Typ \texttt{float} nicht unterstützt;
-	die Konvertierung erfolgt über \texttt{Decimal(str(wert))},
-	um Ungenauigkeiten bei der direkten \texttt{float}-zu-\texttt{Decimal}-Konvertierung
-	zu vermeiden.
+	Alle Items einer \ac{sps}-Nachricht erhalten denselben Zeitstempel.
+	Numerische Werte werden als \texttt{Decimal} gespeichert
+	(\texttt{Decimal(str(wert))}), da DynamoDB \texttt{float} ablehnt.
 	
-	\paragraph{Lambda-Proxy-Integration}
-	Die Methode ist mit aktivierter Lambda-Proxy-Integration in
-	API~Gateway konfiguriert.
-	Ohne diese Einstellung werden Query-Parameter nicht automatisch
-	an die Lambda weitergeleitet, sondern müssen über Mapping-Templates
-	explizit übergeben werden.
-	
+	\subsubsection{Tests}
+
+	Für \texttt{BrewVis-ingestData} wurden Unit-Tests mit
+	\texttt{pytest} und dem \texttt{moto}-Framework implementiert,
+	das die DynamoDB-\ac{api} lokal simuliert.
+	Die Testabdeckung umfasst: valider Request (HTTP~200, Item
+	geschrieben), ungültiger Token (HTTP~403), leerer Request (HTTP~400)
+	sowie korrekte \texttt{Decimal}-Konvertierung numerischer Werte.
+
+	Für das Frontend (\texttt{Login.jsx}) wurden Tests mit
+	\texttt{Vitest} und \texttt{React Testing Library} umgesetzt;
+	der Cognito-Endpunkt wird durch MSW (\emph{Mock Service Worker})
+	abgefangen.
+
 	\subsubsection{Datenabruf-API (get\_data)}
-	% TODO – Sören
-	
+	% Autor dieser Section: Sören Mathwig
+
+	Die Lambda-Funktion \texttt{BrewVis-getData} stellt die gespeicherten
+	Sensordaten für das Frontend bereit, gesichert durch einen
+	Cognito-Authorizer~\cite{aws_cognito}.
+
+	\paragraph{Endpunkt.}
+	\texttt{GET /prod/data?sensorId=\{id\}\&hours=\{n\}}
+
+	\paragraph{Abfragelogik.}
+	Die Lambda berechnet $t_{\mathrm{start}} = t_{\mathrm{jetzt}} - n \cdot 3600\,\mathrm{s}$
+	und führt eine DynamoDB-\texttt{Query} mit
+	\texttt{sensorId = id AND timestamp >= t\_start} durch.
+	Fehlt \texttt{sensorId}, erfolgt ein \texttt{Scan} (wird im
+	Normalbetrieb vermieden).
+	Da \texttt{httpMethod} je nach API-Gateway-Version an
+	unterschiedlichen Stellen im Event-Objekt steht, prüft die
+	Lambda drei Pfade im Event.
+		
 	\subsubsection{E-Mail-API (send\_email)}
-	% TODO – Sören
+	% Autor dieser Section: Sören Mathwig
+
+	Die Lambda-Funktion \texttt{BrewVis-sendEmail} ermöglicht den
+	E-Mail-Versand über Amazon SES~\cite{aws_ses}.
+
+	\paragraph{Endpunkt.}
+	\texttt{POST /prod/send}
+	mit JSON-Body: \texttt{\{"to": "\ldots", "subject": "\ldots", "message": "\ldots"\}}
+
+	\paragraph{SES-Integration.}
+	Die Lambda ruft \texttt{ses.send\_email()} über boto3 auf.
+	Absenderadresse: \texttt{noreply@brewvis.de} (verifiziert in SES).
+	Durch die Beantragung des SES-Produktionszugriffs entfällt die
+	Sandbox-Einschränkung auf verifizierte Empfänger.
 	
 	\subsection{Datenhaltungsschicht – Persistenz}
 	
@@ -436,6 +479,24 @@
 	Für Debugging-Zwecke empfiehlt sich der Einsatz von Tools wie
 	\texttt{dnschecker.org}, um die globale Verbreitung der Einträge
 	zu überwachen.
+
+	% Autor dieser Section: Sören Mathwig
+	\paragraph{Lambda-Proxy-Integration.}
+	Ohne aktivierte Lambda-Proxy-Integration übergibt API~Gateway
+	die Query-Parameter nicht automatisch an die Lambda-Funktion.
+	Dieser Umstand ist in der Dokumentation nicht prominent hervorgehoben
+	und führte zu mehrstündigem Debugging.
+
+	\paragraph{DynamoDB und Python-\texttt{float}.}
+	DynamoDB akzeptiert den Python-Typ \texttt{float} nicht direkt.
+	Die korrekte Konvertierung \texttt{Decimal(str(wert))} ist notwendig,
+	da \texttt{Decimal(float\_wert)} die inhärente Ungenauigkeit des
+	\texttt{float} übernimmt.
+
+	\paragraph{SES Sandbox.}
+	Im Sandbox-Modus kann SES nur an verifizierte Adressen senden.
+	Für produktive Szenarien ist die Beantragung des Produktionszugriffs
+	zwingend notwendig.
 	
 	% ///////////////////////////////////////////////
 	\section{Fazit und Ausblick}
