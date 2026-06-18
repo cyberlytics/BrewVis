@@ -1,0 +1,28 @@
+/*
+  Ursprünglich hatte #root hier ein festes "width: 1126px; margin: 0 auto;" aus dem
+  Vite-Scaffold-Template - das hat Dashboard/Einstellungen unabhängig von der
+  Fenstergröße immer auf 1126px zentriert, mit riesigen leeren Rändern auf großen
+  Bildschirmen. Die 3D-Ansicht war davon nie betroffen, weil ihr Canvas-Container
+  position:fixed nutzt und damit den normalen Layout-Fluss umgeht.
+
+  Der Rest des ursprünglichen Vite-Templates (h1/h2/code/.counter-Styles, die ganzen
+  --accent/--text/--border Variablen) ist raus, weil keine der eigenen Komponenten
+  (Login/Dashboard/View3D/Settings/HistoryView) das verwendet - die stylen alles
+  direkt inline über das C-Theme-Objekt in theme.js.
+*/
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+}
+
+#root {
+  width: 100%;
+  min-height: 100vh;
+}
