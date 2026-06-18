@@ -225,6 +225,27 @@
 	
 	\subsubsection{3D-Ansicht}
 	% TODO – Tobias
+	Die 3D-Ansicht (\texttt{View3D.jsx}) stellt die Brauanlage als
+	interaktive dreidimensionale Szene dar und ergänzt das zweidimensionale
+	Dashboard um eine räumliche Perspektive.
+	Die Implementierung basiert auf Three.js~\cite{threejs_docs} in
+	Verbindung mit den React-Wrappern \texttt{@react-three/fiber} und
+	\texttt{@react-three/drei}.
+	
+	\paragraph{Szenenaufbau.}
+	Die Szene enthält einen leeren 3D-Raum mit Kamera und
+	\texttt{OrbitControls}, die dem Nutzer das Rotieren, Zoomen und
+	Verschieben der Ansicht per Maus ermöglichen.
+	Die Kühltanks und der Braukessel sind als vereinfachte geometrische
+	Körper (Zylinder) modelliert und entsprechend der realen Anordnung
+	im Raum positioniert.
+	
+	\paragraph{Live-Daten in der 3D-Ansicht.}
+	Über die gleiche Datenabruf-\ac{api} wie das Dashboard werden
+	die aktuellen Ist-Temperaturen der Tanks abgerufen und als
+	Beschriftung über den jeweiligen 3D-Körpern eingeblendet.
+	Die Farbcodierung der Temperaturwerte (grün/gelb/rot) ist konsistent
+	mit der 2D-Dashboard-Ansicht.
 	
 	\subsection{Anwendungsschicht – Backend}
 	
@@ -325,11 +346,50 @@
 	\subsubsection{DNS-Konfiguration (brewvis.de)}
 	% TODO – Tobias
 	
+	Die Domain \texttt{brewvis.de} ist bei checkdomain.de registriert.
+	Für die Anbindung an \ac{aws}-Dienste wurden mehrere
+	\ac{dns}-Einträge im DNS-Manager von checkdomain gesetzt.
+	
+	\paragraph{Amplify Custom Domain.}
+	Für die Weiterleitung von \texttt{www.brewvis.de} auf die
+	Amplify-Applikation wurde ein \texttt{CNAME}-Eintrag angelegt,
+	der auf die von Amplify bereitgestellte URL zeigt.
+	Da checkdomain keinen \texttt{CNAME}-Eintrag auf die Root-Domain
+	(\texttt{@}) erlaubt, wird \texttt{brewvis.de} über eine
+	URL-Weiterleitung auf \texttt{www.brewvis.de} geleitet.
+	Das SSL-Zertifikat wird über einen weiteren \texttt{CNAME}-Eintrag
+	für den \ac{aws} Certificate Manager (ACM) verifiziert.
+	
+	\paragraph{SES-Verifikation.}
+	Für den E-Mail-Versand über Amazon SES müssen drei
+	\texttt{CNAME}-Einträge für DKIM (DomainKeys Identified Mail)
+	sowie ein \texttt{TXT}-Eintrag für SPF (Sender Policy Framework)
+	im DNS gesetzt werden.
+	DKIM signiert ausgehende E-Mails kryptografisch,
+	SPF autorisiert die \ac{aws}-SES-Mailserver als legitime
+	Absender der Domain.
+	
 	\subsubsection{CORS-Konfiguration}
 	% TODO – Lea
 	
 	\subsubsection{SPS-Anbindung und Datensendung}
 	% TODO – Tobias / Sören
+	
+	Die Siemens-\ac{sps} sendet alle 30~Sekunden Messwerte
+	als HTTPS-\texttt{GET}-Request an den \texttt{ingestData}-Endpunkt.
+	Die Implementierung erfolgt in SCL (Structured Control Language)
+	über den Funktionsbaustein \texttt{LHTTP\_Get}.
+	
+	\paragraph{URL-Aufbau.}
+	Die vollständige URL wird in der \ac{sps} aus einem festen
+	Basis-String und den aktuellen Messwerten zusammengesetzt.
+	Jeder Sensorwert wird als Query-Parameter angehängt
+	(z.\,B. \texttt{\&T1\_IstT=4.8\&T1\_SollT=5.0}).
+	Aufgrund der begrenzten String-Länge in SCL werden die Parameter
+	über mehrere Concat-Operationen aufgebaut.
+	
+	\paragraph{TLS-Konfiguration.}
+	Die Verbindung erfolgt über HTTPS.
 	
 	% ///////////////////////////////////////////////
 	\section{Diskussion und Lessons Learned}
