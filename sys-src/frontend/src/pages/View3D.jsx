@@ -1,39 +1,9 @@
 import { useState, useEffect, useRef, useCallback } from "react"
 import { useBrewData } from "./useBrewData"
 import { BrewScene3D } from "./BrewScene3D"
-import { DetailDrawer, timeAgo } from "./Dashboard"
-
-const C = {
-  bg:        "#f8f9fa",
-  surface:   "#ffffff",
-  border:    "#e5e7eb",
-  text:      "#111827",
-  textMuted: "#6b7280",
-  textFaint: "#9ca3af",
-  teal:      "#0d9488",
-  tealLight: "#f0fdfa",
-  tealBorder:"#99f6e4",
-  amber:     "#d97706",
-  red:       "#dc2626",
-  green:     "#16a34a",
-  mono:      "'DM Mono', monospace",
-  sans:      "'DM Sans', sans-serif",
-}
-
-const TANK_VARS_3D = (n) => [
-  { id: `T${n}_IstT`,  label: "Ist-Temp",  color: C.teal,    bool: false },
-  { id: `T${n}_SollT`, label: "Soll-Temp", color: "#94a3b8", bool: false },
-  { id: `T${n}_AM`,    label: "Auto",      color: "#4f46e5", bool: true },
-  { id: `T${n}_Ein`,   label: "Ein",       color: C.amber,   bool: true },
-  { id: `T${n}_HV`,    label: "Hand",      color: "#9333ea", bool: true },
-]
-
-const BK_VARS_3D = [
-  { id: "BK_Ist",  label: "Ist-Temp",  color: C.amber,   bool: false },
-  { id: "BK_Soll", label: "Soll-Temp", color: "#94a3b8", bool: false },
-  { id: "BK_Auto", label: "Auto",      color: "#4f46e5", bool: true },
-  { id: "BK_Ein",  label: "Ein",       color: C.teal,    bool: true },
-]
+import { C, TANK_VARS, BK_VARS } from "./theme"
+import { timeAgo } from "./utils"
+import DetailDrawer from "./HistoryView"
 
 function classifyStatus(ist, soll, isTank) {
   if (ist == null || soll == null) return "idle"
@@ -129,12 +99,12 @@ export default function View3D({ onSwitchDashboard, idToken }) {
     if (!id) return null
     if (id === "brewkettle") {
       if (!curBk) return null
-      return { ...curBk, label: "Braukessel", short: "BK", vars: BK_VARS_3D }
+      return { ...curBk, label: "Braukessel", short: "BK", vars: BK_VARS }
     }
     const n = parseInt(id.replace("tank-", ""))
     const t = curTanks?.find(x => x.id === n)
     if (!t) return null
-    return { ...t, label: `Kühltank ${n}`, short: `T${n}`, vars: TANK_VARS_3D(n) }
+    return { ...t, label: `Kühltank ${n}`, short: `T${n}`, vars: TANK_VARS(n) }
   }
 
   //scene init - einmalig beim mount
