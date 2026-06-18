@@ -134,7 +134,7 @@
 	
 	% ///////////////////////////////////////////////
 	\section{Einleitung und Zielsetzung}
-
+	
 	BrewVis ist eine vollständig serverlose \ac{iot}-Monitoring-Plattform
 	für Brauereidaten, entwickelt im Rahmen des Moduls
 	\emph{Betriebliche Cloud-Nutzung} an der \cstechrepInstitution.
@@ -149,16 +149,13 @@
 	Amazon DynamoDB als Datenhaltungsschicht.
 	Das Hosting erfolgt vollständig über \ac{aws}-Managed-Services
 	(\ac{aws} Amplify, API~Gateway, Cognito, SES).
-
-	% Autor dieser Section: Sören Mathwig
-	Das Backendsystem von BrewVis besteht aus drei AWS-Lambda-Funktionen,
-	die über ein gemeinsames API-Gateway unter der Basis-URL
-	\texttt{https://7prf7o7kgf.execute-api.eu-central-1.amazonaws.com/prod}
-	erreichbar sind.
-	Die Trennung in drei spezialisierte Funktionen folgt dem
-	Prinzip der minimalen Verantwortlichkeit:
-	\texttt{ingestData} schreibt Daten, \texttt{getData} liest Daten
-	und \texttt{sendEmail} sendet Benachrichtigungen.
+	
+	% Lea-Anteil
+	Die Anforderungen umfassen drei Kernbereiche:
+	(1)~eine gesicherte Webanwendung mit Benutzeranmeldung,
+	(2)~eine Echtzeit-Darstellung der Sensordaten im Browser sowie
+	(3)~eine automatische E-Mail-Benachrichtigung bei Überschreiten
+	von Temperaturschwellwerten.
 	
 	% ///////////////////////////////////////////////
 	\section{Verwandte Arbeiten}
@@ -180,6 +177,9 @@
 	Die komponentenbasierte React-Architektur und die klare Trennung
 	zwischen den drei Lambda-Funktionen ermöglichen die unabhängige
 	Weiterentwicklung einzelner Systemteile.
+	% Lea-Anteil
+	Zudem wird das Frontend durch \ac{aws} Amplify automatisch aus dem
+	Git-Repository deployt, was die Wartbarkeit zusätzlich erleichtert.
 	
 	% ///////////////////////////////////////////////
 	\section{Architektur von BrewVis}
@@ -246,63 +246,41 @@
 	
 	\subsubsection{Dashboard}
 	% Autor dieser Section: Julia Penelope Horst
-
-    Die Dashboard-Komponente (\texttt{Dashboard.jsx}) bildet die Hauptansicht
-    von BrewVis nach erfolgreichem Login.
-    Sie stellt Echtzeit-Messwerte aller angeschlossenen Sensorgruppen
-    dar und aktualisiert sich automatisch alle 15~Sekunden über einen
-    \texttt{setInterval}-Mechanismus.
-
-    \paragraph{Visuelles Design.}
-    Das Layout verwendet einen hellen Hintergrund (\texttt{\#f8f9fa}) mit
-    weißen Karten (\texttt{\#ffffff}), um die Temperaturwerte klar
-    hervorzuheben.
-    Die Schriftarten \emph{DM~Sans} für Fließtext und \emph{DM~Mono}
-    für numerische Werte und Badges werden über Google Fonts eingebunden.
-    Temperaturen werden farbcodiert dargestellt:
-    grün für Abweichungen $\leq 0{,}5\,°C$,
-    gelb für $0{,}5$--$2\,°C$
-    und rot für Abweichungen $> 2\,°C$ (Alarm).
-
-    \paragraph{Statusleiste.}
-    Am oberen Rand der Seite ist eine permanente Statusleiste eingeblendet,
-    die einen Live-Indikator (grüner Punkt, sofern der letzte Datenpunkt
-    weniger als 30~Sekunden zurückliegt), den relativen Zeitstempel
-    des letzten Datenpunkts sowie die Anzahl aktiver Alarme anzeigt.
-
-    \paragraph{Kartenstruktur.}
-    Die Seite ist in drei Bereiche gegliedert:
-    sechs Kühltank-Karten, eine Braukessel-Karte und eine Pumpen-Karte.
-    Jede Karte zeigt den aktuellen Ist-Wert der Haupttemperatur,
-    den Sollwert sowie relevante Betriebszustände (Auto-Modus, Ein/Aus,
-    Handventil) als farbige Badges.
-    Ein Klick auf eine Karte öffnet den Verlaufs-Drawer.
-
-    \paragraph{Verlaufs-Drawer.}
-    Ein Klick auf eine Gerätekarte öffnet einen Drawer am unteren
-    Bildschirmrand, der alle Messvariablen des ausgewählten Geräts
-    als überlagerte Kurven in einem SVG-Diagramm darstellt.
-    Zur Auswahl stehen die festen Zeiträume 1h, 6h, 24h und~7d
-    sowie ein frei wählbarer Zeitraum über zwei Datumseingabefelder.
-    Das Diagramm ist vollständig in reinem SVG ohne externe
-    Chart-Bibliotheken implementiert; Temperaturen erscheinen als
-    Linie mit halbtransparenter Fläche, Bool-Werte als farbige
-    Balkenspur unterhalb der Temperaturachse.
-
-    \paragraph{Datenfluss.}
-    Beim Laden ruft das Dashboard für jeden Sensor einen
-    \texttt{GET}-Request an \texttt{/prod/data} mit den Parametern
-    \texttt{sensorId} und \texttt{hours=1} ab.
-    Die Sensor-IDs sind statisch im Frontend definiert, da ein
-    dynamischer DynamoDB-Scan bei der angewachsenen Datenmenge
-    (ca.\ 80\,000~Einträge pro Tag) das Lambda-Timeout von 3~Sekunden
-    überschreitet.
-    Der \texttt{setInterval}-Timer wiederholt den Ladevorgang alle
-    15~Sekunden, wobei die Requests sequenziell gesendet werden,
-    um \ac{cors}-Throttling bei parallelen Anfragen zu vermeiden.
-
-
-    \subsubsection{3D-Ansicht}
+	
+	Die Dashboard-Komponente (\texttt{Dashboard.jsx}) bildet die Hauptansicht
+	von BrewVis nach erfolgreichem Login.
+	Sie stellt Echtzeit-Messwerte aller angeschlossenen Sensorgruppen
+	dar und aktualisiert sich automatisch alle 15~Sekunden über einen
+	\texttt{setInterval}-Mechanismus.
+	
+	\paragraph{Visuelles Design.}
+	Das Layout verwendet einen hellen Hintergrund (\texttt{\#f8f9fa}) mit
+	weißen Karten (\texttt{\#ffffff}), um die Temperaturwerte klar
+	hervorzuheben.
+	Die Schriftarten \emph{DM~Sans} für Fließtext und \emph{DM~Mono}
+	für numerische Werte und Badges werden über Google Fonts eingebunden.
+	Temperaturen werden farbcodiert dargestellt:
+	grün für Abweichungen $\leq 0{,}5\,°C$,
+	gelb für $0{,}5$--$2\,°C$
+	und rot für Abweichungen $> 2\,°C$ (Alarm).
+	
+	\paragraph{Statusleiste.}
+	Am oberen Rand der Seite ist eine permanente Statusleiste eingeblendet,
+	die einen Live-Indikator (grüner Punkt, sofern der letzte Datenpunkt
+	weniger als 30~Sekunden zurückliegt), den relativen Zeitstempel
+	des letzten Datenpunkts sowie die Anzahl aktiver Alarme anzeigt.
+	Über Schaltflächen in der Statusleiste kann zwischen der
+	Dashboard-Ansicht, der 3D-Ansicht und dem Abmelden gewechselt werden.
+	
+	\paragraph{Kartenstruktur.}
+	Die Seite ist in drei Bereiche gegliedert:
+	sechs Kühltank-Karten, eine Braukessel-Karte und eine Pumpen-Karte.
+	Jede Karte zeigt den aktuellen Ist-Wert der Haupttemperatur,
+	den Sollwert sowie relevante Betriebszustände (Auto-Modus, Ein/Aus,
+	Handventil) als farbige Badges.
+	Ein Klick auf eine Karte öffnet den Verlaufs-Drawer.
+	
+	\subsubsection{3D-Ansicht}
 	% TODO – Tobias
 	Die 3D-Ansicht (\texttt{View3D.jsx}) stellt die Brauanlage als
 	interaktive dreidimensionale Szene dar und ergänzt das zweidimensionale
@@ -332,76 +310,43 @@
 	% Autor dieser Section: Sören Mathwig
 	
 	Die Lambda-Funktion \texttt{BrewVis-ingestData} empfängt die
-	Messdaten der \ac{sps} über einen HTTP-\texttt{GET}-Request und
+	Messdaten der Speicherprogrammierbare Steuerung (SPS) über einen HTTP-Get-Request und
 	schreibt jeden übergebenen Sensorwert als eigenständiges Item
 	in die DynamoDB-Tabelle \texttt{BrewVis-Data}~\cite{aws_dynamodb}.
-
-	\paragraph{Endpunkt und Authentifizierung.}
+	
+	\paragraph{Endpunkt und Authentifizierung}
 	Der Endpunkt ist unter
 	\texttt{GET /prod/data?token=\ldots\&sensorId=wert\&\ldots}
 	erreichbar.
 	Als Authentifizierungsmechanismus dient ein fester Query-Parameter
-	\texttt{token}.
+	\texttt{token}, dessen Wert in der Lambda verglichen wird.
 	Anfragen mit ungültigem Token werden mit \texttt{HTTP~403} abgewiesen;
 	Anfragen ohne Query-Parameter mit \texttt{HTTP~400}.
-
-	\paragraph{Datenverarbeitung.}
-	Für jeden empfangenen Parameter (außer \texttt{token}) wird ein
-	DynamoDB-Item mit \texttt{sensorId}, \texttt{timestamp} (UTC, ISO-8601)
-	und \texttt{value} angelegt.
-	Alle Items einer \ac{sps}-Nachricht erhalten denselben Zeitstempel.
-	Numerische Werte werden als \texttt{Decimal} gespeichert
-	(\texttt{Decimal(str(wert))}), da DynamoDB \texttt{float} ablehnt.
 	
-	\subsubsection{Tests}
-
-	Für \texttt{BrewVis-ingestData} wurden Unit-Tests mit
-	\texttt{pytest} und dem \texttt{moto}-Framework implementiert,
-	das die DynamoDB-\ac{api} lokal simuliert.
-	Die Testabdeckung umfasst: valider Request (HTTP~200, Item
-	geschrieben), ungültiger Token (HTTP~403), leerer Request (HTTP~400)
-	sowie korrekte \texttt{Decimal}-Konvertierung numerischer Werte.
-
-	Für das Frontend (\texttt{Login.jsx}) wurden Tests mit
-	\texttt{Vitest} und \texttt{React Testing Library} umgesetzt;
-	der Cognito-Endpunkt wird durch MSW (\emph{Mock Service Worker})
-	abgefangen.
-
+	\paragraph{Datenverarbeitung}
+	Für jeden empfangenen Parameter (außer \texttt{token}) wird ein
+	DynamoDB-Item mit den Feldern \texttt{sensorId}, \texttt{timestamp} 
+	und \texttt{value} angelegt.
+	Alle Items einer SPS-Nachricht erhalten denselben Zeitstempel,
+	da sie zur gleichen Messung gehören.
+	Numerische Werte werden als \texttt{Decimal} gespeichert,
+	da DynamoDB den Typ \texttt{float} nicht unterstützt;
+	die Konvertierung erfolgt über \texttt{Decimal(str(wert))},
+	um Ungenauigkeiten bei der direkten \texttt{float}-zu-\texttt{Decimal}-Konvertierung
+	zu vermeiden.
+	
+	\paragraph{Lambda-Proxy-Integration}
+	Die Methode ist mit aktivierter Lambda-Proxy-Integration in
+	API~Gateway konfiguriert.
+	Ohne diese Einstellung werden Query-Parameter nicht automatisch
+	an die Lambda weitergeleitet, sondern müssen über Mapping-Templates
+	explizit übergeben werden.
+	
 	\subsubsection{Datenabruf-API (get\_data)}
-	% Autor dieser Section: Sören Mathwig
-
-	Die Lambda-Funktion \texttt{BrewVis-getData} stellt die gespeicherten
-	Sensordaten für das Frontend bereit, gesichert durch einen
-	Cognito-Authorizer~\cite{aws_cognito}.
-
-	\paragraph{Endpunkt.}
-	\texttt{GET /prod/data?sensorId=\{id\}\&hours=\{n\}}
-
-	\paragraph{Abfragelogik.}
-	Die Lambda berechnet $t_{\mathrm{start}} = t_{\mathrm{jetzt}} - n \cdot 3600\,\mathrm{s}$
-	und führt eine DynamoDB-\texttt{Query} mit
-	\texttt{sensorId = id AND timestamp >= t\_start} durch.
-	Fehlt \texttt{sensorId}, erfolgt ein \texttt{Scan} (wird im
-	Normalbetrieb vermieden).
-	Da \texttt{httpMethod} je nach API-Gateway-Version an
-	unterschiedlichen Stellen im Event-Objekt steht, prüft die
-	Lambda drei Pfade im Event.
-		
+	% TODO – Sören
+	
 	\subsubsection{E-Mail-API (send\_email)}
-	% Autor dieser Section: Sören Mathwig
-
-	Die Lambda-Funktion \texttt{BrewVis-sendEmail} ermöglicht den
-	E-Mail-Versand über Amazon SES~\cite{aws_ses}.
-
-	\paragraph{Endpunkt.}
-	\texttt{POST /prod/send}
-	mit JSON-Body: \texttt{\{"to": "\ldots", "subject": "\ldots", "message": "\ldots"\}}
-
-	\paragraph{SES-Integration.}
-	Die Lambda ruft \texttt{ses.send\_email()} über boto3 auf.
-	Absenderadresse: \texttt{noreply@brewvis.de} (verifiziert in SES).
-	Durch die Beantragung des SES-Produktionszugriffs entfällt die
-	Sandbox-Einschränkung auf verifizierte Empfänger.
+	% TODO – Sören
 	
 	\subsection{Datenhaltungsschicht – Persistenz}
 	
@@ -424,10 +369,58 @@
 	\texttt{sendEmail} $\rightarrow$ \texttt{ses:SendEmail}.
 	
 	\subsubsection{AWS Amplify}
-	% TODO – Lea
+	% Autor dieser Section: Lea Pankratz
+	
+	Das Frontend wird über \ac{aws} Amplify~\cite{aws_amplify} gehostet und
+	kontinuierlich aus dem GitHub-Repository deployt.
+	Amplify überwacht den Branch \texttt{main} und startet bei jedem Push
+	automatisch einen neuen Build-Durchlauf.
+	
+	\paragraph{Build-Konfiguration.}
+	Da sich der Frontend-Quellcode nicht im Repository-Root, sondern unter
+	\texttt{sys-src/frontend/} befindet, musste die Standard-Build-Konfiguration
+	von Amplify überschrieben werden.
+	Die Datei \texttt{amplify.yml} im Repository-Root enthält die angepassten
+	Befehle: Wechsel in das Unterverzeichnis, Ausführung von \texttt{npm install}
+	sowie \texttt{npm run build}, anschließend Deployment des erzeugten
+	\texttt{dist/}-Verzeichnisses.
+	
+	\paragraph{Custom Domain.}
+	Die Anwendung ist unter \texttt{www.brewvis.de} erreichbar.
+	Die Verknüpfung mit der bei checkdomain.de registrierten Domain
+	erfolgt über \texttt{CNAME}-Einträge, die Amplify nach Eingabe der Domain
+	automatisch vorschlägt.
+	Das SSL-Zertifikat wird durch den \ac{aws} Certificate Manager (ACM) bereitgestellt
+	und automatisch verlängert.
 	
 	\subsubsection{Amazon Cognito}
-	% TODO – Lea
+	% Autor dieser Section: Lea Pankratz
+	
+	Amazon Cognito~\cite{aws_cognito} verwaltet die Benutzerverwaltung und
+	Authentifizierung von BrewVis.
+	Der eingerichtete User Pool \texttt{BrewVis-UserPool} in der Region
+	\texttt{eu-central-1} erlaubt die Anmeldung ausschließlich per Benutzername.
+	
+	\paragraph{App-Client-Konfiguration.}
+	Für das React-Frontend wurde ein App-Client vom Typ
+	\emph{Single-Page Application (SPA)} ohne Client-Secret erstellt.
+	Der Auth-Flow \texttt{ALLOW\_USER\_PASSWORD\_AUTH} muss am App-Client
+	explizit aktiviert werden, da er standardmäßig nicht freigeschaltet ist.
+	Als Client-ID wird \texttt{7fp8dhsikfjdkmj84mg9v893qd} verwendet.
+	
+	\paragraph{Benutzerverwaltung.}
+	Benutzerkonten werden manuell über die \ac{aws}-Konsole angelegt.
+	Beim Anlegen ist darauf zu achten, kein vorläufiges Kennwort zu setzen,
+	da Cognito in diesem Fall nach dem ersten Login die Challenge
+	\texttt{NEW\_PASSWORD\_REQUIRED} zurückgibt, die vom Frontend nicht
+	behandelt wird.
+	
+	\paragraph{API-Gateway-Authorizer.}
+	Für die gesicherte Datenabruf-\ac{api} wurde in API Gateway ein
+	Cognito-Authorizer vom Typ \emph{Cognito User Pool} angelegt.
+	Die Token-Quelle ist der HTTP-Header \texttt{Authorization}.
+	Der Authorizer muss auf \ac{api}-Ebene angelegt werden, bevor er
+	einer einzelnen Methode zugewiesen werden kann.
 	
 	\subsubsection{DNS-Konfiguration (brewvis.de)}
 	
@@ -440,7 +433,34 @@
 	SPF-\texttt{TXT}-Eintrag gesetzt.
 	
 	\subsubsection{CORS-Konfiguration}
-	% TODO – Lea
+	% Autor dieser Section: Lea Pankratz
+	
+	\ac{cors} beschreibt den Mechanismus, mit dem Browser cross-origin
+	Requests explizit durch den Server genehmigen lassen müssen.
+	Da das Frontend auf \texttt{amplifyapp.com} und die \ac{api} auf
+	\texttt{execute-api.eu-central-1.amazonaws.com} laufen, sieht der
+	Browser beide als unterschiedliche Ursprünge (\emph{Origins}).
+	Vor jedem eigentlichen Request sendet der Browser einen
+	\emph{Preflight-Request} (\texttt{OPTIONS}), der die
+	\texttt{Access-Control-Allow-Origin}-Header des Servers prüft.
+	
+	\paragraph{Lösung.}
+	Jede Lambda-Funktion beantwortet \texttt{OPTIONS}-Requests mit
+	\texttt{HTTP 200} und den erforderlichen \ac{cors}-Headern.
+	Zusätzlich müssen in API Gateway unter der \texttt{OPTIONS}-Methode
+	in der \emph{Method Response} die drei Header-Namen
+	(\texttt{Allow-Origin}, \texttt{Allow-Methods}, \texttt{Allow-Headers})
+	eingetragen sein, da API Gateway die Header der Lambda-Antwort sonst
+	herausfiltert.
+	
+	\paragraph{Throttling.}
+	Beim erstmaligen Laden des Dashboards wurden alle sechs Kühltanks
+	parallel abgefragt (\texttt{Promise.all}, 30~simultane Requests).
+	Diese Last überforderte den Cognito-Authorizer, sodass einzelne
+	\texttt{OPTIONS}-Antworten mit \texttt{HTTP~500} zurückkamen und
+	der Browser den gesamten Datenabruf blockierte.
+	Die Lösung bestand darin, die Tanks sequenziell in einer
+	\texttt{for}-Schleife zu laden.
 	
 	\subsubsection{SPS-Anbindung und Datensendung}
 	% TODO – Tobias / Sören
@@ -479,24 +499,23 @@
 	Für Debugging-Zwecke empfiehlt sich der Einsatz von Tools wie
 	\texttt{dnschecker.org}, um die globale Verbreitung der Einträge
 	zu überwachen.
-
-	% Autor dieser Section: Sören Mathwig
-	\paragraph{Lambda-Proxy-Integration.}
-	Ohne aktivierte Lambda-Proxy-Integration übergibt API~Gateway
-	die Query-Parameter nicht automatisch an die Lambda-Funktion.
-	Dieser Umstand ist in der Dokumentation nicht prominent hervorgehoben
-	und führte zu mehrstündigem Debugging.
-
-	\paragraph{DynamoDB und Python-\texttt{float}.}
-	DynamoDB akzeptiert den Python-Typ \texttt{float} nicht direkt.
-	Die korrekte Konvertierung \texttt{Decimal(str(wert))} ist notwendig,
-	da \texttt{Decimal(float\_wert)} die inhärente Ungenauigkeit des
-	\texttt{float} übernimmt.
-
-	\paragraph{SES Sandbox.}
-	Im Sandbox-Modus kann SES nur an verifizierte Adressen senden.
-	Für produktive Szenarien ist die Beantragung des Produktionszugriffs
-	zwingend notwendig.
+	
+	% Lea-Anteil
+	\paragraph{Cognito App-Client-Typ.}
+	Ein häufiger Fehler bei der Cognito-Einrichtung ist die Wahl des falschen
+	App-Client-Typs. Ein \emph{Confidential Client} erzwingt ein Client-Secret,
+	das im Browser-Code nicht sicher verwahrt werden kann.
+	Für Browser-Anwendungen muss stets ein \emph{Public Client} (SPA) ohne
+	Secret verwendet werden.
+	
+	\paragraph{CORS und API Gateway.}
+	Die \ac{cors}-Konfiguration erwies sich als der zeitaufwendigste Aspekt
+	der Infrastruktureinrichtung. Das zentrale Learning: API Gateway filtert
+	\ac{cors}-Header der Lambda-Antwort heraus, sofern die entsprechenden
+	Header-Namen nicht explizit in der \emph{Method Response} der
+	\texttt{OPTIONS}-Methode eingetragen sind. Zudem ist nach jeder
+	Konfigurationsänderung ein erneutes Deployment der API zwingend
+	erforderlich, damit die Änderungen wirksam werden.
 	
 	% ///////////////////////////////////////////////
 	\section{Fazit und Ausblick}
