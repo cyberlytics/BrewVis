@@ -134,7 +134,21 @@
 	
 	% ///////////////////////////////////////////////
 	\section{Einleitung und Zielsetzung}
-	% TODO
+
+	BrewVis ist eine vollständig serverlose \ac{iot}-Monitoring-Plattform
+	für Brauereidaten, entwickelt im Rahmen des Moduls
+	\emph{Betriebliche Cloud-Nutzung} an der \cstechrepInstitution.
+	Eine Siemens-\ac{sps} erfasst alle 30~Sekunden Temperatur- und
+	Zustandsdaten von sechs Kühltanks, einem Braukessel sowie
+	Pump- und Ventilsystemen und übermittelt diese per HTTPS-Request
+	an eine \ac{aws}-Infrastruktur.
+	
+	Das System besteht aus drei Schichten:
+	einer Webanwendung als Präsentationsschicht,
+	Python-Lambda-Funktionen als Anwendungsschicht und
+	Amazon DynamoDB als Datenhaltungsschicht.
+	Das Hosting erfolgt vollständig über \ac{aws}-Managed-Services
+	(\ac{aws} Amplify, API~Gateway, Cognito, SES).
 	
 	% ///////////////////////////////////////////////
 	\section{Verwandte Arbeiten}
@@ -143,12 +157,45 @@
 	% ///////////////////////////////////////////////
 	\section{Architekturziele}
 	% TODO
+	\paragraph{Serverlosigkeit.}
+	Alle Systemkomponenten sind als \ac{aws}-Managed-Services realisiert.
+	Skalierung, Verfügbarkeit und Betrieb werden von \ac{aws} übernommen.
+	
+	\paragraph{Sicherheit.}
+	Der Zugriff auf Sensordaten ist ausschließlich nach erfolgreicher
+	Authentifizierung über Amazon Cognito möglich.
+	Die Kommunikation zwischen allen Systemkomponenten erfolgt über HTTPS.
+	
+	\paragraph{Einfache Erweiterbarkeit.}
+	Die komponentenbasierte React-Architektur und die klare Trennung
+	zwischen den drei Lambda-Funktionen ermöglichen die unabhängige
+	Weiterentwicklung einzelner Systemteile.
 	
 	% ///////////////////////////////////////////////
 	\section{Architektur von BrewVis}
 	
 	\subsection{Technology Stack und Gesamtsystem}
 	% TODO
+	Tabelle~\ref{tab:stack} zeigt den eingesetzten Technology Stack.
+	
+	\begin{table}[h]
+		\caption{Technology Stack von BrewVis}
+		\label{tab:stack}
+		\begin{tabular}{ll}
+			\hline
+			\textbf{Schicht} & \textbf{Technologie} \\
+			\hline
+			Frontend        & React~\cite{react_docs} + Vite~\cite{vite_docs} \\
+			3D-Visualisierung & Three.js~\cite{threejs_docs} \\
+			Hosting         & \ac{aws} Amplify~\cite{aws_amplify} \\
+			Authentifizierung & Amazon Cognito~\cite{aws_cognito} \\
+			\ac{api}        & \ac{aws} API~Gateway + Lambda~\cite{aws_lambda} \\
+			Datenbank       & Amazon DynamoDB~\cite{aws_dynamodb} \\
+			E-Mail          & Amazon SES~\cite{aws_ses} \\
+			SPS             & Siemens (SCL, LHTTP\_Get) \\
+			\hline
+		\end{tabular}
+	\end{table}
 	
 	\subsection{Pr{\"a}sentationsschicht – Frontend}
 	% TODO
@@ -247,6 +294,27 @@
 
     \subsubsection{3D-Ansicht}
 	% TODO – Tobias
+	Die 3D-Ansicht (\texttt{View3D.jsx}) stellt die Brauanlage als
+	interaktive dreidimensionale Szene dar und ergänzt das zweidimensionale
+	Dashboard um eine räumliche Perspektive.
+	Die Implementierung basiert auf Three.js~\cite{threejs_docs} in
+	Verbindung mit den React-Wrappern \texttt{@react-three/fiber} und
+	\texttt{@react-three/drei}.
+	
+	\paragraph{Szenenaufbau.}
+	Die Szene enthält einen leeren 3D-Raum mit Kamera und
+	\texttt{OrbitControls}, die dem Nutzer das Rotieren, Zoomen und
+	Verschieben der Ansicht per Maus ermöglichen.
+	Die Kühltanks und der Braukessel sind als vereinfachte geometrische
+	Körper (Zylinder) modelliert und entsprechend der realen Anordnung
+	im Raum positioniert.
+	
+	\paragraph{Live-Daten in der 3D-Ansicht.}
+	Über die gleiche Datenabruf-\ac{api} wie das Dashboard werden
+	die aktuellen Ist-Temperaturen der Tanks abgerufen und als
+	Beschriftung über den jeweiligen 3D-Körpern eingeblendet.
+	Die Farbcodierung der Temperaturwerte (grün/gelb/rot) ist konsistent
+	mit der 2D-Dashboard-Ansicht.
 	
 	\subsection{Anwendungsschicht – Backend}
 	
@@ -293,50 +361,24 @@
 	% TODO – Sören
 	
 	\subsection{Datenhaltungsschicht – Persistenz}
-	% Autor dieser Section: Tobias Mödl
-	Die Datenhaltung basiert auf Amazon DynamoDB~\cite{aws_dynamodb},
-	einem vollständig verwalteten NoSQL-Dienst, der ohne Serverkonfiguration
-	auskommt.
-	Die Tabelle \texttt{BrewVis-Data} speichert alle Messwerte der \ac{sps}.
 	
-	Als Primärschlüssel dient eine Kombination aus
-	Partitionsschlüssel \texttt{sensorId} (String) und
-	Sortierschlüssel \texttt{timestamp}.
-	Dieses Schema erlaubt effiziente Bereichsabfragen der Form
-	\emph{alle Messwerte eines Sensors in den letzten $n$ Stunden},
-	ohne dass ein Tabellen-Scan erforderlich ist.
-	Der Kapazitätsmodus ist auf \emph{On-Demand} gesetzt, sodass
-	Lese- und Schreibkapazität automatisch mit der Last skalieren.
-	
-	Die \ac{sps} sendet alle 30~Sekunden ca.\ 30~Sensorwerte,
-	was ca.\ 80\,000~Einträge pro Tag ergibt.
-	Ohne TTL-Konfiguration wächst die Tabelle unbegrenzt.
-	Die Implementierung eines TTL-Felds zur automatischen Löschung
-	älterer Einträge ist für zukünftige Versionen geplant.
+	Die Datenhaltung basiert auf Amazon DynamoDB~\cite{aws_dynamodb}.
+	Die Tabelle \texttt{BrewVis-Data} nutzt \texttt{sensorId} (Partition Key)
+	und \texttt{timestamp} (Sort Key, UTC, ISO-8601).
+	Der Kapazitätsmodus ist \emph{On-Demand}.
+	Bei ca.\ 80\,000~Einträgen pro Tag ist eine TTL-Konfiguration
+	für zukünftige Versionen geplant.
 	
 	\subsection{Infrastruktur und Deployment}
 	
 	\subsubsection{AWS Grundkonfiguration und IAM}
-	% Autor dieser Section: Tobias Mödl
-	Alle Ressourcen des Projekts sind in der \ac{aws}-Region
-	\texttt{eu-central-1} (Frankfurt) angesiedelt und folgen dem
-	Benennungsschema \texttt{BrewVis-*}.
 	
-	Jede Lambda-Funktion läuft unter einer dedizierten
-	Ausführungsrolle mit minimalen Berechtigungen (\emph{Principle
-		of Least Privilege}).
-	Die Rollen wurden manuell mit Inline-Policies ausgestattet:
-	\texttt{ingestData} benötigt \texttt{dynamodb:PutItem},
-	\texttt{getData} benötigt \texttt{dynamodb:Query} und
-	\texttt{dynamodb:Scan},
-	\texttt{sendEmail} benötigt \texttt{ses:SendEmail}.
-	Die Standardausführungsrolle, die AWS bei der Lambda-Erstellung
-	anlegt, enthält keine dieser Berechtigungen und muss manuell
-	ergänzt werden.
-	
-	Die übrigen Teammitglieder erhalten Zugriff über eigene
-	IAM-Benutzerkonten. Der Root-Account wird für den Alltagsbetrieb
-	nicht genutzt; Multi-Faktor-Authentifizierung ist aktiviert.
+	Alle Ressourcen in \texttt{eu-central-1}, Benennungsschema \texttt{BrewVis-*}.
+	Jede Lambda-Funktion läuft unter einer dedizierten IAM-Ausführungsrolle
+	mit minimalen Inline-Policies:
+	\texttt{ingestData} $\rightarrow$ \texttt{dynamodb:PutItem},
+	\texttt{getData} $\rightarrow$ \texttt{dynamodb:Query, Scan},
+	\texttt{sendEmail} $\rightarrow$ \texttt{ses:SendEmail}.
 	
 	\subsubsection{AWS Amplify}
 	% TODO – Lea
@@ -345,7 +387,14 @@
 	% TODO – Lea
 	
 	\subsubsection{DNS-Konfiguration (brewvis.de)}
-	% TODO – Tobias
+	
+	Die Domain \texttt{brewvis.de} ist bei checkdomain.de registriert.
+	Für \texttt{www.brewvis.de} wurde ein \texttt{CNAME} auf die
+	Amplify-URL gesetzt; die Root-Domain leitet über eine
+	URL-Weiterleitung auf \texttt{www} um, da checkdomain keinen
+	Root-\texttt{CNAME} erlaubt.
+	Für SES wurden drei DKIM-\texttt{CNAME}-Einträge sowie ein
+	SPF-\texttt{TXT}-Eintrag gesetzt.
 	
 	\subsubsection{CORS-Konfiguration}
 	% TODO – Lea
@@ -353,13 +402,53 @@
 	\subsubsection{SPS-Anbindung und Datensendung}
 	% TODO – Tobias / Sören
 	
+	Die Siemens-\ac{sps} sendet alle 30~Sekunden Messwerte
+	als HTTPS-\texttt{GET}-Request an den \texttt{ingestData}-Endpunkt.
+	Die Implementierung erfolgt in SCL (Structured Control Language)
+	über den Funktionsbaustein \texttt{LHTTP\_Get}.
+	
+	\paragraph{URL-Aufbau.}
+	Die vollständige URL wird in der \ac{sps} aus einem festen
+	Basis-String und den aktuellen Messwerten zusammengesetzt.
+	Jeder Sensorwert wird als Query-Parameter angehängt
+	(z.\,B. \texttt{\&T1\_IstT=4.8\&T1\_SollT=5.0}).
+	Aufgrund der begrenzten String-Länge in SCL werden die Parameter
+	über mehrere Concat-Operationen aufgebaut.
+	
+	\paragraph{TLS-Konfiguration.}
+	Die Verbindung erfolgt über HTTPS.
+	
 	% ///////////////////////////////////////////////
 	\section{Diskussion und Lessons Learned}
 	% TODO
 	
+	\paragraph{Manuelle IAM-Konfiguration.}
+	Die Standardausführungsrolle einer neu erstellten Lambda-Funktion
+	enthält keine Berechtigungen für andere \ac{aws}-Services.
+	Dies führte wiederholt zu \texttt{HTTP~500}-Fehlern, bis
+	die fehlenden Inline-Policies identifiziert und ergänzt wurden.
+	Eine klare Checkliste für neue Lambda-Funktionen würde diesen
+	Aufwand künftig reduzieren.
+	
+	\paragraph{DNS-Propagierung.}
+	\ac{dns}-Änderungen werden je nach Registrar und TTL-Wert
+	mit einer Verzögerung von 10~Minuten bis zu einer Stunde wirksam.
+	Für Debugging-Zwecke empfiehlt sich der Einsatz von Tools wie
+	\texttt{dnschecker.org}, um die globale Verbreitung der Einträge
+	zu überwachen.
+	
 	% ///////////////////////////////////////////////
 	\section{Fazit und Ausblick}
 	% TODO
+	BrewVis demonstriert, dass eine vollständig
+	\ac{iot}-Monitoring-Lösung mit \ac{aws}-Managed-Services realisierbar ist.
+	Das System ist produktiv in Betrieb und stellt Echtzeit-Daten
+	der Brauanlage über eine React-Webanwendung bereit.
+	
+	Als nächste Ausbaustufen sind geplant:
+	eine TTL-Konfiguration in DynamoDB zur Begrenzung des Datenwachstums
+	sowie die Erweiterung der 3D-Ansicht um detailliertere Modelle
+	und interaktive Steuerelemente.
 	
 	% ///////////////////////////////////////////////
 	\printbibliography
