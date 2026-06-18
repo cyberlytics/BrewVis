@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react"
+import { useState, useEffect } from "react"
 
 const API_BASE_URL = "https://7prf7o7kgf.execute-api.eu-central-1.amazonaws.com/prod"
 
