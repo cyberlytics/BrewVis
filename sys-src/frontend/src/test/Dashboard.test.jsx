@@ -32,8 +32,6 @@ vi.mock("../pages/HistoryView", () => ({
 }))
 
 beforeEach(() => {
-    vi.useFakeTimers()
-
     global.fetch = vi.fn()
 
     Object.defineProperty(window, "localStorage", {
@@ -50,7 +48,7 @@ beforeEach(() => {
 afterEach(() => {
     cleanup()
     vi.clearAllMocks()
-    vi.useRealTimers()
+
 })
 
 function mockFetchLiveData() {

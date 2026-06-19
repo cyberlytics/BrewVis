@@ -5,11 +5,25 @@ import DetailDrawer from "../pages/HistoryView"
 beforeEach(() => {
     global.fetch = vi.fn()
 
-    global.ResizeObserver = vi.fn().mockImplementation(() => ({
-        observe: vi.fn(),
-        unobserve: vi.fn(),
-        disconnect: vi.fn(),
-    }))
+    global.ResizeObserver = class {
+        constructor(callback) {
+            this.callback = callback
+        }
+
+        observe() {
+            this.callback([
+                {
+                    contentRect: {
+                        width: 800,
+                        height: 400,
+                    },
+                },
+            ])
+        }
+
+        unobserve() {}
+        disconnect() {}
+    }
 })
 
 afterEach(() => {
@@ -143,7 +157,7 @@ describe("DetailDrawer", () => {
         )
 
         await waitFor(() => {
-            expect(screen.getByText(/Keine Daten für diesen Zeitraum|Ist-Temp/)).toBeTruthy()
+            expect(screen.getByText("Keine Daten für diesen Zeitraum")).toBeTruthy()
         })
     })
 
