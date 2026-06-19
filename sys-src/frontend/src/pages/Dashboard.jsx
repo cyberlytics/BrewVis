@@ -6,6 +6,7 @@ import SettingsTab, { SETTINGS_DEFAULTS, loadGlobalSettings } from "./Settings"
 import DetailDrawer from "./HistoryView"
 
 //gibt null zurück wenn sensor keine daten hat oder 500 - kein throw
+
 async function fetchLatest(sensorId, idToken) {
     try {
         const res = await fetch(
