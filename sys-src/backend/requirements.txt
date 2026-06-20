@@ -1,0 +1,9 @@
+# BrewVis – Backend Python Dependencies
+# Ausführen mit: pip install -r requirements.txt --break-system-packages
+#
+# Laufzeit (AWS Lambda)
+boto3>=1.34.0          # AWS SDK: DynamoDB, SES
+
+# Tests
+pytest>=8.0.0          # Test-Framework
+pytest-cov>=5.0.0      # Code-Coverage-Messung (--cov Flag)
