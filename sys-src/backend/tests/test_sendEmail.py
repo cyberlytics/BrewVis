@@ -4,7 +4,8 @@ from pathlib import Path
 from unittest.mock import patch
 from botocore.exceptions import ClientError
 
-SEND_EMAIL_PATH = Path(_file_).resolve().parents[1] / "functions" / "sendEmail.py"
+SEND_EMAIL_PATH = Path(__file__).resolve().parents[1] / "functions" / "sendEmail.py"
+
 
 spec = importlib.util.spec_from_file_location("sendEmail", SEND_EMAIL_PATH)
 sendEmail = importlib.util.module_from_spec(spec)
