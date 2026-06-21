@@ -5,9 +5,9 @@ Stand: Juni 2026
 
 ---
 
-## worum gehts
+## Worum gehts
 
-dritte Lambda, schickt E-Mails über Amazon SES raus. Gedacht für Alarm-Mails wenn z.B. Temperaturen zu weit abweichen. Erstmal nur als Test-Button im Dashboard umgesetzt, die echte Alarmlogik kommt noch.
+Dritte Lambda, schickt E-Mails über Amazon SES raus. Gedacht für Alarm-Mails wenn z.B. Temperaturen zu weit abweichen. Erstmal nur als Test-Button im Dashboard umgesetzt, die echte Alarmlogik kommt noch.
 
 Endpunkt:
 ```
@@ -25,7 +25,7 @@ Content-Type: application/json
 
 ## Aufbau
 
-in der bestehenden BrewVis-API neue Ressource `/send` angelegt, POST-Methode drauf, Proxy-Integration auf `BrewVis-sendEmail`. Dann deployen.
+In der bestehenden BrewVis-API neue Ressource `/send` angelegt, POST-Methode drauf, Proxy-Integration auf `BrewVis-sendEmail`. Dann deployen.
 
 SES schickt die Mails, Absender ist `noreply@brewvis.de`. Domain war schon bei SES verifiziert, musste also nichts mehr in DNS machen.
 
@@ -46,23 +46,23 @@ IAM-Rolle der Lambda braucht:
 
 **CORS bei direkter Lambda Function-URL**
 
-erster Ansatz war die Lambda direkt über eine Function-URL aufzurufen. Hat nicht funktioniert:
+Erster Ansatz war die Lambda direkt über eine Function-URL aufzurufen. Hat nicht funktioniert:
 ```
 No 'Access-Control-Allow-Origin' header is present on the requested resource.
 ```
 
-hab dann die CORS-Einstellung in der Function-URL-Konfiguration aktiviert, hat aber trotzdem nicht zuverlässig geklappt. Die Header kamen manchmal an, manchmal nicht.
+Dann die CORS-Einstellung in der Function-URL-Konfiguration aktiviert, hat aber trotzdem nicht zuverlässig geklappt. Die Header kamen manchmal an, manchmal nicht.
 
 Lösung war die Lambda stattdessen über API Gateway anzubinden wie die anderen auch. In der Konsole "CORS aktivieren" geklickt und folgendes gesetzt:
 - `Access-Control-Allow-Origin: *`
 - `Access-Control-Allow-Methods: POST,OPTIONS`
 - `Access-Control-Allow-Headers: Content-Type,X-API-Key`
 
-danach hat es sofort funktioniert.
+Danach hat es sofort funktioniert.
 
 **SES Sandbox – nur verifizierte Adressen**
 
-im Sandbox-Modus kann SES nur an verifizierte Empfängeradressen schicken. Beim Test an eine nicht verifizierte Adresse:
+Im Sandbox-Modus kann SES nur an verifizierte Empfängeradressen schicken. Beim Test an eine nicht verifizierte Adresse:
 ```
 Email address is not verified. The following identities failed the check...
 ```
@@ -73,11 +73,11 @@ Produktionszugriff bei AWS beantragt, ist inzwischen genehmigt.
 
 **Absenderadresse**
 
-anfangs lief der Test mit `mail@tobiasmoedl.de` als Absender weil die schon verifiziert war. Später auf `noreply@brewvis.de` umgestellt, eine Zeile im Lambda-Code ändern und deployen reicht.
+Anfangs lief der Test mit `mail@tobiasmoedl.de` als Absender weil die schon verifiziert war. Später auf `noreply@brewvis.de` umgestellt, eine Zeile im Lambda-Code ändern und deployen reicht.
 
 **API-Key Schutz**
 
-eigentlich sollte die /send-Route mit einem API-Key gesichert sein damit nicht jeder beliebig Mails drüber verschicken kann. Für den ersten Test erstmal auskommentiert, muss später wieder rein:
+Eigentlich sollte die /send-Route mit einem API-Key gesichert sein damit nicht jeder beliebig Mails drüber verschicken kann. Für den ersten Test erstmal auskommentiert, muss später wieder rein:
 
 ```python
 # api_key = event.get('headers', {}).get('x-api-key')
@@ -88,7 +88,7 @@ eigentlich sollte die /send-Route mit einem API-Key gesichert sein damit nicht j
 #     }
 ```
 
-TODO: wieder einkommentieren und EMAIL_SECRET als Lambda-Umgebungsvariable setzen bevor das in Produktion geht.
+TODO: Später wieder einkommentieren.
 
 ---
 
@@ -114,4 +114,4 @@ aws lambda update-function-code \
   --zip-file fileb://send_email.zip
 ```
 
-nach Änderungen im Frontend einfach git push, Amplify deployt automatisch.
+Nach Änderungen im Frontend einfach git push, Amplify deployt automatisch.
