@@ -5,7 +5,7 @@ from unittest.mock import MagicMock
 from decimal import Decimal
 
 
-INGEST_PATH = Path(_file_).resolve().parents[1] / "functions" / "ingest_data.py"
+INGEST_PATH = Path(__file__).resolve().parents[1] / "functions" / "ingest_data.py"
 
 spec = importlib.util.spec_from_file_location("ingest_data", INGEST_PATH)
 ingest_data = importlib.util.module_from_spec(spec)
