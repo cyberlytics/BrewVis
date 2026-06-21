@@ -5,33 +5,33 @@ Stand: Mai 2026
 
 ---
 
-## worum gehts
+## Worum gehts
 
 Die SPS schickt alle paar Sekunden Messwerte per GET-Request an unsere API. Die Lambda-Funktion `BrewVis-ingestData` nimmt die Query-Parameter entgegen und schreibt jeden Sensorwert als eigenen Eintrag in DynamoDB.
 
-Endpunkt sieht so aus:
+Endpunkt:
 ```
 GET /prod/data?token=datenlogging2026&T1_IstT=5.2&T1_AM=1&...
 ```
 
-Der Token ist fest hardcoded, das ist kein richtiges Auth aber für die SPS reicht das erstmal.
+Der Token ist fest hardcoded, das ist kein richtiges Auth aber für die SPS ausreichend.
 
 ---
 
-## wie das in AWS aufgebaut ist
+## Wie das in AWS aufgebaut ist
 
 1. REST-API in API Gateway angelegt, heißt "BrewVis-API"
 2. Ressource `/data` erstellt
 3. Methode GET → Integration: Lambda `BrewVis-ingestData`
-4. **Lambda-Proxy-Integration muss aktiviert sein** (Häkchen setzen!)
+4. **Lambda-Proxy-Integration muss aktiviert sein** (mit gesetzten Häkchen)
 
-ohne Proxy-Integration kommen die Query-Parameter gar nicht erst in der Lambda an, das hat mich ne Weile gekostet (siehe unten bei Problemen)
+Ohne Proxy-Integration kommen die Query-Parameter nicht in der Lambda an, Fehlerfindung langwierig (siehe unten bei Problemen).
 
-nach dem Erstellen immer API deployen, sonst ändert sich am echten Endpunkt nichts. Stage heißt "prod".
+Nach dem Erstellen immer API deployen, sonst ändert sich am echten Endpunkt nichts. Stage heißt "prod".
 
 ---
 
-## was die Lambda macht
+## Was die Lambda macht
 
 - prüft ob `token` Parameter stimmt, sonst 403
 - wenn keine Parameter da sind → 400
@@ -39,7 +39,7 @@ nach dem Erstellen immer API deployen, sonst ändert sich am echten Endpunkt nic
   - `sensorId` (z.B. "T1_IstT")
   - `timestamp` (UTC, ISO-Format)
   - `value`
-- alle Items aus einem Request kriegen denselben Timestamp weil die ja zur gleichen Messung gehören
+- Alle Items aus einem Request kriegen denselben Timestamp weil die ja zur gleichen Messung gehören
 
 IAM-Rolle braucht `dynamodb:PutItem` auf die Tabelle, sonst gibts Access Denied. Hab ich anfangs vergessen und mich erstmal gewundert warum alles 500er zurückgibt.
 
@@ -49,7 +49,7 @@ IAM-Rolle braucht `dynamodb:PutItem` auf die Tabelle, sonst gibts Access Denied.
 
 **Problem 1: Float types are not supported**
 
-DynamoDB will keine Python-Floats. Kommt der Fehler:
+DynamoDB nimmt keine Python-Floats. Kommt der Fehler:
 ```
 Float types are not supported. Use Decimal types instead.
 ```
@@ -58,7 +58,7 @@ Lösung: `Decimal(str(wert))` – erst in String umwandeln dann in Decimal. Dire
 
 **Problem 2: queryStringParameters war None**
 
-Die Lambda hat `event['queryStringParameters']` als None zurückgegeben obwohl ich Parameter mitgeschickt hab. Lag daran dass die Proxy-Integration nicht aktiviert war. Ohne die müsste man Mapping-Templates schreiben, das ist umständlich. Einfach Proxy anmachen, dann geht alles.
+Die Lambda hat `event['queryStringParameters']` als None zurückgegeben obwohl Parameter mitgeschickt wurden. Lag daran dass die Proxy-Integration nicht aktiviert war. Ohne die müsste man Mapping-Templates schreiben, das ist umständlich. Einfach Proxy anmachen, dann geht alles.
 
 Nach dem Fix und erneutem Deploy hat's sofort funktioniert:
 ```
@@ -91,7 +91,7 @@ In der Lambda-Konsole kann man ein Test-Event anlegen:
 }
 ```
 
-dann in DynamoDB schauen ob die Items drin sind. Hat beim ersten Mal nach dem Float-Fix direkt geklappt.
+Dann in DynamoDB schauen, ob die Items drin sind. Hat beim ersten Mal nach dem Float-Fix direkt geklappt.
 
 ---
 
