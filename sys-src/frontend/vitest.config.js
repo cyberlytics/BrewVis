@@ -6,7 +6,7 @@ export default defineConfig({
         coverage: {
             provider: "v8",
             include: [
-                "src/pages/**/*.{js,jsx}"
+                "src/frontend/**/*.{js,jsx}"
             ]
         }
     }

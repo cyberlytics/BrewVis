@@ -1,0 +1,109 @@
+%% BrewVis Systemarchitektur
+%% Alle Pfeile: 100% orthogonal, explizite Koordinaten, kein |-
+%%
+%% Grid:
+%%   x: -3=SPS  2=APIGw/Cognito  6=Lambdas/Amplify  10=DB/SES  13.5=Browser
+%%   y:  3=Cognito/Amplify/Browser
+%%       1.5=ingest
+%%       0=APIGw/getData
+%%      -1.5=sendEmail/SES
+%%      -3.5=unterer Routing-Pfad (GET/prod/data)
+%%       4.2=oberer Routing-Pfad (Auth)
+
+\begin{tikzpicture}[x=1cm, y=1cm,
+    nd/.style={draw=blue!45, fill=blue!8, rounded corners=5pt, thick,
+    minimum width=2.2cm, minimum height=0.72cm,
+    align=center, font=\small\sffamily},
+    ex/.style={draw=gray!50, fill=gray!9, rounded corners=5pt, thick,
+    minimum width=2.2cm, minimum height=0.72cm,
+    align=center, font=\small\sffamily},
+    a/.style={-{Stealth[length=4.5pt,width=3.5pt]}, thick, draw=gray!65},
+    d/.style={-{Stealth[length=4.5pt,width=3.5pt]}, thick, draw=gray!45, dashed},
+    t/.style={font=\scriptsize\sffamily, fill=white, inner sep=1.5pt,
+    text=gray!65!black}
+]
+
+%% ── Nodes ──────────────────────────────────────────────────────
+    \node[ex, minimum height=1.0cm] (sps) at (-3, 0)
+        {Siemens SPS\\[2pt]{\tiny\ttfamily SCL / LHTTP\_Get}};
+
+    \node[nd] (cognito) at (2,  3)   {Cognito};
+    \node[nd] (apigw)   at (2,  0)   {API Gateway};
+
+    \node[nd] (amplify)   at (6,  3)   {AWS Amplify};
+    \node[nd] (ingest)    at (6,  1.5) {ingest\_data\\[1pt]{\tiny\ttfamily Lambda}};
+    \node[nd] (getdata)   at (6,  0)   {get\_data\\[1pt]{\tiny\ttfamily Lambda}};
+    \node[nd] (sendemail) at (6, -1.5) {send\_email\\[1pt]{\tiny\ttfamily Lambda}};
+
+    \node[nd] (dynamo) at (10,  1.5)
+        {DynamoDB\\[1pt]{\tiny\ttfamily BrewVis-Data}};
+    \node[nd] (ses) at (10, -1.5) {Amazon SES};
+
+    \node[ex, minimum height=1.1cm] (browser) at (13.5, 3)
+        {Browser\\[2pt]{\tiny\sffamily React SPA}\\[-1pt]{\tiny\sffamily brewvis.de}};
+
+%% ── AWS-Box (manuell, Browser bleibt außen) ────────────────────
+    \begin{scope}[on background layer]
+        \fill[orange!4, rounded corners=7pt]
+        (0.2,-2.6) rectangle (11.7, 4.0);
+        \draw[orange!50, thick, rounded corners=7pt]
+        (0.2,-2.6) rectangle (11.7, 4.0);
+        \node[font=\small\sffamily\bfseries, text=orange!70!black,
+            anchor=north west] at (0.38, 4.0)
+            {AWS Cloud (eu-central-1)};
+    \end{scope}
+
+%% ════════════════════════════════════════════════════════════
+%%  PFEILE – alle mit expliziten Koordinaten-Segmenten
+%% ════════════════════════════════════════════════════════════
+
+%% SPS → API GW  (gerade waagrecht y=0)
+    \draw[a] (-1.9,0) -- (1.1,0)
+    node[t, above, pos=0.5] {HTTPS GET};
+
+%% Cognito → API GW  (gerade senkrecht x=2)
+    \draw[a] (2,2.64) -- (2,0.36)
+    node[t, right, pos=0.5] {Authorizer};
+
+%% API GW → Lambdas
+%% Sammelbus: von apigw.east (x=3.1) horizontal nach x=4.5
+%% Dann drei vertikale Äste zu y=1.5 / y=0 / y=-1.5
+    \draw[a] (3.1, 0) -- (4.5, 0);          % Bus
+    \draw[a] (4.5, 0) -- (4.5, 1.5) -- (4.9, 1.5);   % → ingest
+    \draw[a] (4.5, 0)               -- (4.9, 0);      % → getData
+    \draw[a] (4.5, 0) -- (4.5,-1.5) -- (4.9,-1.5);   % → sendEmail
+
+%% ingest → DynamoDB  (y=1.5, gerade waagrecht)
+    \draw[a] (7.1, 1.5) -- (8.9, 1.5)
+    node[t, above, pos=0.5] {PutItem};
+
+%% getData → DynamoDB  (y=0 → rechts → hoch zu dynamo.south bei x=10,y=1.14)
+    \draw[a] (7.1, 0) -- (8.9, 0) -- (8.9, 1.14) -- (9.1, 1.14);
+    \node[t] at (8.0, 0.18) {Query};
+
+%% sendEmail → SES  (y=-1.5, gerade waagrecht)
+    \draw[a] (7.1,-1.5) -- (8.9,-1.5)
+    node[t, above, pos=0.5] {SendEmail};
+
+%% Amplify → Browser  (y=3, gestrichelt waagrecht)
+    \draw[d] (7.1, 3) -- (12.35, 3)
+    node[t, above, pos=0.5] {Hosting};
+
+%% Browser → Cognito
+%% Pfad: browser.north → hoch → links bis x=-0.5 (außen links der AWS-Box)
+%%        → runter → cognito.west
+    \draw[a]
+    (13.5, 3.56) -- (13.5, 4.9)
+    -- (-0.5, 4.9)
+    -- (-0.5, 3.0)
+    -- (1.1, 3.0)
+    node[t, above, pos=0.25] {Auth};
+
+%% Browser → API GW (außen rechts und unten)
+    \draw[a]
+    (13.5, 2.44) -- (13.5,-3.0)
+    -- (2,  -3.0)
+    -- (2,  -0.36)
+    node[t, below, pos=0.3] {GET /prod/data};
+
+\end{tikzpicture}
