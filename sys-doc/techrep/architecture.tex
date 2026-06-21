@@ -23,7 +23,7 @@
     text=gray!65!black}
 ]
 
-%% ── Nodes ──────────────────────────────────────────────────────
+
     \node[ex, minimum height=1.0cm] (sps) at (-3, 0)
         {Siemens SPS\\[2pt]{\tiny\ttfamily SCL / LHTTP\_Get}};
 
@@ -42,7 +42,7 @@
     \node[ex, minimum height=1.1cm] (browser) at (13.5, 3)
         {Browser\\[2pt]{\tiny\sffamily React SPA}\\[-1pt]{\tiny\sffamily brewvis.de}};
 
-%% ── AWS-Box (manuell, Browser bleibt außen) ────────────────────
+
     \begin{scope}[on background layer]
         \fill[orange!4, rounded corners=7pt]
         (0.2,-2.6) rectangle (11.7, 4.0);
@@ -53,9 +53,6 @@
             {AWS Cloud (eu-central-1)};
     \end{scope}
 
-%% ════════════════════════════════════════════════════════════
-%%  PFEILE – alle mit expliziten Koordinaten-Segmenten
-%% ════════════════════════════════════════════════════════════
 
 %% SPS → API GW  (gerade waagrecht y=0)
     \draw[a] (-1.9,0) -- (1.1,0)
