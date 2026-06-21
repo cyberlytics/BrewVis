@@ -1,7 +1,9 @@
 {
   "scripts": {
-    "test": "vitest --environment jsdom",
-    "coverage": "vitest run --environment jsdom --coverage"
+    "pretest": "npm install",
+    "test": "vitest",
+    "precoverage": "npm install",
+    "coverage": "vitest run --coverage"
   },
   "devDependencies": {
     "@testing-library/jest-dom": "^6.9.1",

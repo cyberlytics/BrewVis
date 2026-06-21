@@ -1,0 +1,43 @@
+
+\begin{tikzpicture}[
+    actor/.style={font=\small\bfseries, align=center, minimum width=2.2cm},
+    msg/.style={font=\scriptsize, midway, above, fill=white, inner sep=1pt},
+    ret/.style={font=\scriptsize, midway, above, fill=white, inner sep=1pt},
+    life/.style={dashed, gray!60, very thin}
+]
+
+% Akteure
+    \node[actor] (sps)    at (0,0)     {SPS};
+    \node[actor] (apigw)  at (3.5,0)   {API Gateway};
+    \node[actor] (lambda) at (7.0,0)   {ingest\_data};
+    \node[actor] (dynamo) at (10.5,0)  {DynamoDB};
+
+% Lebenslinien
+    \foreach \x in {0, 3.5, 7.0, 10.5}
+    \draw[life] (\x,-0.35) -- (\x,-6.2);
+
+% Nachrichten
+    \draw[-{Stealth}] (0,-0.9)  -- (3.5,-0.9)
+    node[msg]{HTTPS GET ?token=…\&T1\_IstT=4.8\&T1\_SollT=5.0\&…};
+
+    \draw[-{Stealth}] (3.5,-1.7) -- (7.0,-1.7)
+    node[msg]{Token validieren, Lambda invoke};
+
+    \draw[-{Stealth}] (7.0,-2.6) -- (10.5,-2.6)
+    node[msg]{PutItem \{sensorId: T1\_IstT, …\}};
+    \draw[-{Stealth}, dashed] (10.5,-3.1) -- (7.0,-3.1)
+    node[ret]{HTTP 200};
+
+    \node[font=\scriptsize\itshape, text=gray] at (8.75,-3.55) {(wiederholt je Sensorparameter)};
+
+    \draw[-{Stealth}] (7.0,-4.1) -- (10.5,-4.1)
+    node[msg]{PutItem \{sensorId: T1\_SollT, …\}};
+    \draw[-{Stealth}, dashed] (10.5,-4.6) -- (7.0,-4.6)
+    node[ret]{HTTP 200};
+
+    \draw[-{Stealth}, dashed] (7.0,-5.4) -- (3.5,-5.4)
+    node[ret]{HTTP 200 (alle Items gespeichert)};
+    \draw[-{Stealth}, dashed] (3.5,-6.0) -- (0,-6.0)
+    node[ret]{HTTP 200};
+
+\end{tikzpicture}
