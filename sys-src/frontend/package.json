@@ -1,6 +1,5 @@
 {
   "scripts": {
-    "pretest": "npm install",
     "test": "vitest run --coverage"
   },
   "devDependencies": {
