@@ -33,39 +33,50 @@ npm run dev
 # → http://localhost:5173
 ```
 
-## Tests ausführen
+## Unix - Tests ausführen
+### Backend Tests
 
 ```bash
-#Tests für Unix
-# Backend 
-cd sys-src/backend
+cd sys-src/backend 
+```
 
 Nur beim ersten mal: 
+```bash
 chmod +x backend_tests.sh 
 ./backend_tests.sh
-
+```
 Danach nur noch :
+```bash
 ./backend_tests.sh
+```
 
-# Frontend
+### Frontend Tests
+```bash
 cd sys-src/frontend
+```
 
 Nur beim ersten mal: 
+```bash
 chmod +x frontend_tests.sh
 ./frontend_tests.sh
+```
 
 Danach nur noch :
+```bash
 ./frontend_tests.sh
+```
 
-#Tests für Windows
-# Backend 
+## Windows - Tests ausführen
+### Backend Tests
+```bash
 cd sys-src/backend
 ./backend_tests.bat
+```
 
-# Frontend
+### Frontend Test
+```bash
 cd sys-src/frontend
 ./frontend_tests.bat
-
 ```
 
 ## Dokumentation
