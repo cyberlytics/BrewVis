@@ -36,14 +36,36 @@ npm run dev
 ## Tests ausführen
 
 ```bash
-# Backend (benötigt: pytest, pytest-cov, boto3)
+#Tests für Unix
+# Backend 
 cd sys-src/backend
-pytest --cov=functions tests/
+
+Nur beim ersten mal: 
+chmod +x backend_tests.sh 
+./backend_tests.sh
+
+Danach nur noch :
+./backend_tests.sh
 
 # Frontend
 cd sys-src/frontend
-npm install
-npx vitest run --coverage
+
+Nur beim ersten mal: 
+chmod +x frontend_tests.sh
+./frontend_tests.sh
+
+Danach nur noch :
+./frontend_tests.sh
+
+#Tests für Windows
+# Backend 
+cd sys-src/backend
+./backend_tests.bat
+
+# Frontend
+cd sys-src/frontend
+./frontend_tests.bat
+
 ```
 
 ## Dokumentation
