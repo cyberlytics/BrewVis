@@ -72,7 +72,7 @@ Christoph P.\ Neumann\,\orcidlink{0000-0002-5936-631X}}
     % ///////////////////////////////////////////////
     \begin{abstract}
         BrewVis is a serverless platform designed for the real-time monitoring of a brewing facility at the \cstechrepInstitution.
-        A Siemens \ac{sps} transmits temperature and status data from six cooling tanks, a brewing kettle, and the pump and valve systems to an AWS infrastructure via HTTPS every 30~seconds.
+        A Siemens \ac{plc} transmits temperature and status data from six cooling tanks, a brewing kettle, and the pump and valve systems to an AWS infrastructure via HTTPS every 30~seconds.
         The infrastructure consists of Amazon API~Gateway, Python-based AWS Lambda functions, and Amazon DynamoDB.
         
         A React web application displays the measurement data in real time in the browser, highlights temperature deviations using color-coded alerts, and provides an interactive three-dimensional view of the facility using Three.js.
@@ -92,7 +92,7 @@ Christoph P.\ Neumann\,\orcidlink{0000-0002-5936-631X}}
     BrewVis is a fully serverless platform for monitoring brewery data,
     developed as part of the \emph{Business Use of Cloud Computing} module
     at the \cstechrepInstitution.
-    Every 30~seconds, a Siemens \ac{sps} collects temperature and status data
+    Every 30~seconds, a Siemens \ac{plc} collects temperature and status data
     from six cooling tanks, a brewing kettle, and the pump and valve systems
     and transmits the data via HTTPS to an AWS infrastructure.
     The system consists of three layers:
@@ -124,7 +124,7 @@ Christoph P.\ Neumann\,\orcidlink{0000-0002-5936-631X}}
     
     BrewVis follows a different approach: By relying exclusively on
     AWS managed services within the Free Tier, operating costs remain
-    negligible. Existing \ac{sps} hardware is integrated via standard HTTPS,
+    negligible. Existing \ac{plc} hardware is integrated via standard HTTPS,
     and the system remains manageable for further development by the project team.
     Comparable student projects at the CyberLytics Lab,
     such as MuskMonitor~\cite{muskmonitor} and CloudDice~\cite{clouddice},
@@ -172,7 +172,7 @@ Christoph P.\ Neumann\,\orcidlink{0000-0002-5936-631X}}
             \ac{api}        & API~Gateway~\cite{aws_apigateway} + Lambda~\cite{aws_lambda} \\
             Datenbank       & Amazon DynamoDB~\cite{aws_dynamodb} \\
             E-Mail          & Amazon SES~\cite{aws_ses} \\
-            \ac{sps}        & Siemens (SCL, LHTTP\_Get) \\
+            \ac{plc}        & Siemens (SCL, LHTTP\_Get) \\
             \hline
         \end{tabular}
     \end{table}
@@ -325,7 +325,7 @@ Christoph P.\ Neumann\,\orcidlink{0000-0002-5936-631X}}
     30~seconds using an HTTPS GET request.
     The implementation is written in SCL (Structured Control Language)
     and uses the \texttt{LHTTP\_Get} function block.
-    The complete URL is assembled in the \ac{sps} from a fixed base string
+    The complete URL is assembled in the \ac{plc} from a fixed base string
     and the current sensor readings, with each reading appended as a
     query parameter.
     Because SCL imposes a maximum string length, the parameters are
