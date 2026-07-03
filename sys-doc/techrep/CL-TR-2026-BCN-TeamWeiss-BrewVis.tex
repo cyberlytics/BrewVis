@@ -76,7 +76,7 @@ Christoph P.\ Neumann\,\orcidlink{0000-0002-5936-631X}}
         The infrastructure consists of Amazon API~Gateway, Python-based AWS Lambda functions, and Amazon DynamoDB.
         
         A React web application displays the measurement data in real time in the browser, highlights temperature deviations using color-coded alerts, and provides an interactive three-dimensional view of the facility using Three.js.
-        User authentication is handled by Amazon Cognito, while the application is hosted via AWS Amplify under the domain brewvis.de.
+        User authentication is handled by Amazon Cognito, while the application is hosted via AWS Amplify under the domain \texttt{brewvis.de}.
         
         The system is currently in production and replaces the previously required daily on-site inspections with browser-based remote access, without requiring dedicated server infrastructure.
     \end{abstract}
@@ -90,7 +90,7 @@ Christoph P.\ Neumann\,\orcidlink{0000-0002-5936-631X}}
 
     % Lea Pankratz / Julia Horst
     BrewVis is a fully serverless platform for monitoring brewery data,
-    developed as part of the \emph{Business Use of Cloud Computing} module
+    developed as part of the \emph{BigData, Cloud \& NoSQL} module
     at the \cstechrepInstitution.
     Every 30~seconds, a Siemens \ac{plc} collects temperature and status data
     from six cooling tanks, a brewing kettle, and the pump and valve systems
@@ -134,14 +134,16 @@ Christoph P.\ Neumann\,\orcidlink{0000-0002-5936-631X}}
     \section{Architecture Goals}
 
     % Lea Pankratz
-    \textbf{Serverless architecture.}
-    All system components are implemented using AWS managed services;
+    \textbf{Serverless architecture:}
+    All system components are implemented using AWS-managed services;
     scaling, availability, and operation are handled entirely by AWS.
-    \textbf{Security.}
+    \enspace
+    \textbf{Security:}
     Sensor data can only be accessed after successful authentication
-    through Amazon Cognito;
-    communication between all components is secured via HTTPS.
-    \textbf{Extensibility.}
+    with Amazon Cognito, while communication between all components
+    is secured via HTTPS.
+    \enspace
+    \textbf{Extensibility:}
     The component-based React architecture and the clear separation
     of the three Lambda functions allow individual parts of the system
     to be developed independently.
@@ -177,6 +179,7 @@ Christoph P.\ Neumann\,\orcidlink{0000-0002-5936-631X}}
         \end{tabular}
     \end{table}
 
+  
     \begin{figure*}[htbp]
         \centering
         \input{architecture.tex}
